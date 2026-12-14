@@ -1,4 +1,5 @@
 import WhatsApp from './WhatsApp'
+import AI from './AI'
 import React,{useState,useEffect} from 'react'
 import {ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,Bell,BellRing,Sparkles,Building2,CalendarClock,Wallet,ExternalLink} from 'lucide-react'
 import './orders.css'
@@ -93,7 +94,7 @@ export default function Orders(){
     <div className="orderWrap">
       <div className="orderLine">
         <strong className="brand"><span className="mark">A</span>AMAN<em>TENDER</em></strong>
-        <div className="lineRight"><WhatsApp/>
+        <div className="lineRight"><AI/><WhatsApp/>
         {typeof Notification!=='undefined'&&<button className={'bell'+(notify?' on':'')} title="Жаңы тендер келгенде билдирүү" onClick={async()=>{if(notify)return setNotify(false);setNotify(await Notification.requestPermission()==='granted')}}>{notify?<BellRing size={16}/>:<Bell size={16}/>}<span>{notify?'Билдирүү күйүк':'Билдирүү'}</span></button>}
         <span className={'pulse'+(live?' on':'')}><Radio size={15}/>{error?'Байланыш жок':live?'LIVE · ар мүнөт':'Текшерилүүдө'}</span>
         </div>

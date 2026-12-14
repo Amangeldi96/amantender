@@ -1,0 +1,71 @@
+import React,{useState,useRef,useEffect} from 'react'
+import {Sparkles,X,Plus,Building2,Ban,Star,Send,RotateCcw} from 'lucide-react'
+export default function AI(){
+  const local=document.documentElement.dataset.cloud==='true'||location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  const dialog=useRef(null)
+  const [open,show]=useState(location.hash==='#ai')
+  const [state,set]=useState(null)
+  const [org,setOrg]=useState('')
+  const [cat,setCat]=useState('')
+  const [error,warn]=useState('')
+  const [busy,wait]=useState(false)
+  async function call(action,value){
+    wait(true);warn('')
+    try{
+      const r=await fetch('/api/ai',{method:'POST',headers:{'X-Tender':'1','Content-Type':'application/json'},body:JSON.stringify({action,value})})
+      if(!r.ok)throw Error()
+      set(await r.json());return true
+    }catch{warn(action==='status'?'Сервер менен байланыш жок.':'Сакталган жок. Кайра аракет кылыңыз.');return false}
+    finally{wait(false)}
+  }
+  useEffect(()=>{
+    if(!open)return
+    if(!dialog.current.open)dialog.current.showModal()
+    if(local)call('status')
+  },[open])
+  return <>
+    <button className="bell aiBtn" aria-label="ИИ жардамчы" onClick={()=>show(true)}><Sparkles size={16}/> ИИ</button>
+    <dialog className="waBox aiBox" ref={dialog} onClose={()=>{show(false);warn('')}}>
+      <button className="waClose" aria-label="Жабуу" onClick={()=>dialog.current.close()}><X/></button>
+      <h2><Sparkles size={22}/> ИИ жардамчы</h2>
+      {!local?<>
+        <p>ИИ жардамчы ушул компьютердеги TenderParser серверинде иштейт.</p>
+        <div className="waMethods"><a href="http://localhost:4186/#ai" target="_blank" rel="noreferrer">Компьютерден ачуу</a></div>
+      </>:<>
+      <p>WhatsApp'ка жөнөтүүдөн мурун ИИ ар бир тендердин товарын текшерет. Тандалган уюмдардын тендерлери биринчи жана чыпкасыз жөнөтүлөт.</p>
+      {state&&<div className={'aiStatus'+(state.hasKey&&!state.error?' ok':'')}>
+        {state.hasKey?(state.error?'ИИ ката берди: '+state.error:'ИИ иштеп турат · '+state.model):'OpenAI ачкычы табылган жок. .env файлын текшериңиз.'}
+      </div>}
+
+      <p className="waLabel"><Star size={14}/> Тандалган уюмдар</p>
+      <form className="aiAdd" onSubmit={async e=>{e.preventDefault();if(await call('addOrg',org))setOrg('')}}>
+        <input placeholder="Уюмдун толук аты" value={org} maxLength={200} onChange={e=>setOrg(e.target.value)}/>
+        <button disabled={busy||!org.trim()} aria-label="Кошуу"><Plus size={20}/></button>
+      </form>
+      <div className="aiList">
+        {state?.orgs.map(o=><div key={o} className="aiItem"><span className="waAva"><Building2 size={16}/></span><span className="waName">{o}</span>
+          <button type="button" aria-label="Өчүрүү" disabled={busy} onClick={()=>call('removeOrg',o)}><X size={16}/></button></div>)}
+        {state&&!state.orgs.length&&<p className="waEmpty">Азырынча уюм кошула элек</p>}
+      </div>
+
+      <p className="waLabel"><Ban size={14}/> Жөнөтүлбөй турган товарлар</p>
+      <div className="aiChips">
+        {state?.exclude.map(c=><span key={c}>{c}<button type="button" aria-label="Өчүрүү" disabled={busy} onClick={()=>call('removeExclude',c)}><X size={13}/></button></span>)}
+      </div>
+      <form className="aiAdd" onSubmit={async e=>{e.preventDefault();if(await call('addExclude',cat))setCat('')}}>
+        <input placeholder="Дагы категория кошуу, мисалы: Курулуш материалдары" value={cat} maxLength={120} onChange={e=>setCat(e.target.value)}/>
+        <button disabled={busy||!cat.trim()} aria-label="Кошуу"><Plus size={20}/></button>
+      </form>
+      <button type="button" className="waGhost aiReset" disabled={busy} onClick={()=>call('resetExclude')}><RotateCcw size={14}/> Баштапкы тизме</button>
+
+      {state?.log.length>0&&<>
+        <p className="waLabel"><Send size={14}/> Акыркы чечимдер</p>
+        <div className="aiLog">{state.log.map(l=><a key={l.url} href={l.url} target="_blank" rel="noreferrer" className={l.action}>
+          <b>{l.action==='skip'?'Жөнөтүлгөн жок':l.action==='priority'?'⭐ Биринчи жөнөтүлдү':'Жөнөтүлдү'}</b>
+          <span>{l.title}</span><small>{l.category||l.buyer}</small></a>)}</div>
+      </>}
+      <p role="alert">{error}</p>
+      </>}
+    </dialog>
+  </>
+}

@@ -183,3 +183,60 @@
 .waBox select{display:block;width:100%;padding:12px;border:1px solid #626976;background:#232832;color:white;border-radius:10px;margin:10px 0;font:inherit}.waBox button:disabled{opacity:.45;cursor:default}
 .waMethods{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}.waMethods a{text-decoration:none;font-size:14px}.waMethods button[aria-pressed=false]{background:#282d34;color:white}.waCode{display:block;text-align:center;font:700 28px monospace;letter-spacing:4px;color:#d4ff3a;background:#222730;border-radius:14px;padding:18px 0}
 .waGuide ol{padding-left:22px}.waGuide li{margin:12px 0}.waGuide strong,.detail a.waShare{color:#d4ff3a}.waBox{max-height:90dvh;overflow:auto}
+
+/* WhatsApp box refresh */
+.waBox{width:min(520px,94vw);padding:28px;background:#0e1014;border:1px solid #262a32;border-radius:26px;scrollbar-width:none;-ms-overflow-style:none;box-shadow:0 30px 80px #000a}
+.waBox::-webkit-scrollbar{display:none}
+.waBox::backdrop{background:#000c;backdrop-filter:blur(6px)}
+.waBox h2{font:800 24px Montserrat,sans-serif;margin:4px 0 6px}
+.waBox>p{color:#a9aeb7}
+.waLabel{margin:18px 0 8px!important;font:700 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:1.2px;color:#8b8f98!important}
+.waSeg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#15181d;border:1px solid #262a32;border-radius:16px;padding:4px;margin-bottom:14px}
+.waBox .waSeg button{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;background:none;color:#a9aeb7;border-radius:12px;padding:11px 10px;font:700 14px Inter,sans-serif}
+.waBox .waSeg button[aria-pressed=true]{background:#d4ff3a;color:#0b0d10}
+.waBox .waGhost{background:#181b21;color:#f4f4ef;border:1px solid #2a2e36;margin:4px 0}
+.waBox .waGhost:hover{border-color:#d4ff3a}
+.waBox .waMain{display:block;width:100%;margin:14px 0 6px;padding:15px;font:800 15px Montserrat,sans-serif;box-shadow:0 8px 30px #d4ff3a33}
+.waPicker{margin:12px 0 4px;border:1px solid #262a32;border-radius:18px;background:#12151a;overflow:hidden}
+.waFind{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid #22262d;color:#d4ff3a}
+.waBox .waFind input{border:0;background:none;margin:0;padding:14px 0;font:600 15px Inter,sans-serif;outline:0;color:#f4f4ef}
+.waFind input::placeholder{color:#6b7079}
+.waList{max-height:300px;overflow-y:auto;padding:6px;scrollbar-width:none;-ms-overflow-style:none}
+.waList::-webkit-scrollbar{display:none}
+.waBox .waList button{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 2px;padding:9px 10px;background:none;color:#e9eae6;border-radius:12px;text-align:left;font:600 14px Inter,sans-serif;border:1px solid transparent}
+.waBox .waList button:hover{background:#1a1e24}
+.waBox .waList button.on{background:#d4ff3a14;border-color:#d4ff3a66;color:#fff}
+.waList button svg{color:#d4ff3a;flex:none}
+.waAva{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#232831;color:#d4ff3a;font:800 14px Montserrat,sans-serif}
+.waList button.on .waAva{background:#d4ff3a;color:#0b0d10}
+.waName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.waBox .waName small{display:inline;margin-left:6px;color:#6b7079!important;font-weight:500}
+.waEmpty{text-align:center;color:#8b8f98;padding:18px 0}
+@media(max-width:480px){.waBox{padding:22px 18px}.waBox .waSeg button{font-size:13px;padding:10px 6px}}
+
+/* AI helper */
+.bell.aiBtn{color:#0b0d10!important;background:linear-gradient(135deg,#d4ff3a,#8cf0c8)!important;border:0!important;font-weight:800!important}
+.aiBox h2{display:flex;align-items:center;gap:10px}.aiBox h2 svg{color:#d4ff3a}
+.aiBox .waLabel{display:flex;align-items:center;gap:7px;margin-top:22px!important}
+.aiStatus{margin:14px 0 4px;padding:11px 14px;border-radius:14px;background:#ffa13a14;border:1px solid #ffa13a44;color:#ffb46a;font-weight:600;font-size:13px}
+.aiStatus.ok{background:#d4ff3a10;border-color:#d4ff3a44;color:#d4ff3a}
+.aiAdd{display:flex;gap:8px;margin:6px 0}
+.waBox .aiAdd input{flex:1;margin:0;font-size:15px;background:#15181d;border:1px solid #2a2e36;border-radius:14px;padding:12px 14px}
+.waBox .aiAdd input:focus{outline:0;border-color:#d4ff3a}
+.waBox .aiAdd button{margin:0;display:grid;place-items:center;width:48px;padding:0;border-radius:14px}
+.aiList{display:grid;gap:6px;margin-top:8px}
+.aiItem{display:flex;align-items:center;gap:12px;padding:9px 10px;background:#12151a;border:1px solid #23262d;border-radius:14px}
+.waBox .aiItem button{margin:0;padding:7px;display:grid;background:#1f232a;color:#b4b8c0}
+.waBox .aiItem button:hover{background:#ff3d5a;color:#fff}
+.aiItem .waName{white-space:normal;font-weight:600;font-size:14px}
+.aiChips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.aiChips span{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:99px;background:#ff3d5a14;border:1px solid #ff3d5a44;color:#ffb1bd;font-size:13px;font-weight:600}
+.waBox .aiChips button{margin:0;padding:3px;display:grid;background:none;color:#ffb1bd}
+.waBox .aiChips button:hover{color:#fff}
+.waBox .aiReset{display:flex;align-items:center;gap:6px;font-size:12px;padding:8px 12px}
+.aiLog{display:grid;gap:6px;max-height:260px;overflow:auto;scrollbar-width:none}
+.aiLog::-webkit-scrollbar{display:none}
+.waBox .aiLog a{display:grid;gap:2px;margin:0;padding:10px 12px;border-radius:14px;background:#12151a;border:1px solid #23262d;color:#e9eae6;font-weight:500;font-size:13px;text-align:left}
+.aiLog a b{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#d4ff3a}
+.aiLog a.skip b{color:#ff8a9c}.aiLog a.priority b{color:#ffd23a}
+.aiLog a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

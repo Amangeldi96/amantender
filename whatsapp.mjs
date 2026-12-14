@@ -1,4 +1,5 @@
 import {recipient} from './groups.mjs'
+import {ai} from './ai.mjs'
 import {fork} from 'node:child_process'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
@@ -11,6 +12,7 @@ export function eligible(i){
 export function whatsapp(server,items){
   const dir=server.cloudOrigin?join(process.env.DATA_DIR||'/data','wa'):join(process.env.LOCALAPPDATA||homedir(),'AmanTenderWA')
   const file=join(dir,'settings.json')
+  const helper=ai(dir)
   let config={enabled:false,seen:[]}, client, code='',lastPair=0,qr='',status='idle',error='',sending=false
   const active=()=>!!server.cloudOrigin||server.httpServer?.address()?.port===4186
   function save(){
@@ -76,6 +78,24 @@ export function whatsapp(server,items){
     }
   })
   server.httpServer.once('close',()=>{clearTimeout(retryTimer);clearTimeout(watchdog);if(client?.connected)client.disconnect();client=null})
+  function allowed(req){
+    const host=req.headers.host
+    const sameOrigin=server.cloudOrigin
+      ? req.headers.origin===server.cloudOrigin
+      : ['localhost:4186','127.0.0.1:4186','[::1]:4186'].includes(host)&&
+        ['::1','127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)&&req.headers.origin==='http://'+host
+    return active()&&sameOrigin&&req.method==='POST'&&req.headers['x-tender']==='1'
+  }
+  server.middlewares.use('/api/ai',async(req,res)=>{
+    res.setHeader('Cache-Control','no-store')
+    res.setHeader('Content-Type','application/json')
+    if(!allowed(req)){res.statusCode=403;return res.end('{}')}
+    try{
+      let body=''
+      for await(const chunk of req){body+=chunk;if(body.length>1024)throw Error()}
+      res.end(JSON.stringify(helper.update(JSON.parse(body))))
+    }catch{res.statusCode=400;res.end('{}')}
+  })
   server.middlewares.use('/api/wa',async(req,res)=>{
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Content-Type','application/json')
@@ -126,13 +146,21 @@ export function whatsapp(server,items){
     const current=config
     try{
       const seen=new Set(current.seen)
-      for(const i of items().slice().reverse()){
+      const list=items().slice().reverse()
+      // Tenders from watched organisations go out first.
+      const ordered=[...list.filter(i=>helper.watched(i)),...list.filter(i=>!helper.watched(i))]
+      for(const i of ordered){
         if(!current.enabled||current!==config||status!=='ready')break
-        if(!eligible(i)||seen.has(i.url))continue
+        if(seen.has(i.url))continue
+        const priority=helper.watched(i)&&/^(товары|goods|товарлар)$/iu.test(i.type.trim())
+        if(!priority&&!eligible(i))continue
         const [date,time]=i.published.split(' ')
         if(Date.parse(date.split('.').reverse().join('-')+'T'+time+':00+06:00')<current.after-60000)continue
+        const verdict=await helper.decide(i)
+        if(!current.enabled||current!==config||status!=='ready')break
         seen.add(i.url);current.seen.push(i.url);save()
-        await request('send',current.to,['🔔 Жаңы тендер №'+i.number,i.title,i.amount+' сом',i.buyer,'Акыркы мөөнөт · '+i.deadline,i.url].join('\n'),{linkPreview:false,sendSeen:false})
+        if(!verdict.send)continue
+        await request('send',current.to,[(verdict.watched?'⭐ Тандалган уюм · ':'🔔 ')+'Жаңы тендер №'+i.number,i.title,i.amount+' сом',i.buyer,'Акыркы мөөнөт · '+i.deadline,...(verdict.category?['🤖 '+verdict.category]:[]),i.url].join('\n'),{linkPreview:false,sendSeen:false})
         current.last=i.number;save()
         await new Promise(resolve=>setTimeout(resolve,2000))
       }
