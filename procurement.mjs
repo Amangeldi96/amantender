@@ -1,3 +1,4 @@
+import './portal-ca.mjs'
 import {regionalSearch} from './regions.mjs'
 import {setTimeout as pause} from 'node:timers/promises'
 export const portals=['zakupki.gov.kg','zakupki.okmot.kg']
@@ -53,5 +54,6 @@ export async function collect(host,items,timeout=110000,goodsOnly=false){
   }
   throw Error('Page limit')
 }
+
 
 
