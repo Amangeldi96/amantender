@@ -5,10 +5,10 @@ import {join} from 'node:path'
 const require=createRequire(import.meta.url)
 const {Client}=require('whatsapp-web.js')
 const QR=require('qrcode')
-const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+const chrome=['/usr/bin/chromium','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
 // Chrome owns the profile. Never recursively remove a running browser's session on LOGOUT.
 const client=new Client({userAgent:false,authTimeoutMs:60000,webVersionCache:{type:'none'},puppeteer:{
-  headless:true,args:['--disable-quic'],executablePath:chrome,userDataDir:join(process.argv[2],'browser-v2')
+  headless:true,args:['--disable-quic','--disable-dev-shm-usage','--disk-cache-size=16777216'],executablePath:chrome,userDataDir:join(process.argv[2],'browser-v2')
 }})
 let stopping=false,version=0,phoneMode=false,expiry
 function clearPair(){
@@ -77,6 +77,7 @@ client.initialize().then(()=>client.pupBrowser?.once('disconnected',close)).catc
   console.warn('WA initialization failed',e?.name||'timeout')
   void close()
 })
+
 
 
 

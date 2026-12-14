@@ -2,7 +2,7 @@ import React,{useState,useRef,useEffect} from 'react'
 import {MessageCircle,X} from 'lucide-react'
 export default function WhatsApp(){
   const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))||window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches
-  const local=location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  const local=document.documentElement.dataset.cloud==='true'||location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
   const [byPhone,switchMode]=useState(location.hash==='#whatsapp-phone')
   const [sender,editSender]=useState('+996')
   const dialog=useRef(null)
@@ -101,6 +101,7 @@ export default function WhatsApp(){
     </dialog>
   </>
 }
+
 
 
 

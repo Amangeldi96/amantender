@@ -5,7 +5,7 @@ import {details} from './details.mjs'
 import {readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs'
 
 
-const dir='.feed'
+const dir=process.env.DATA_DIR?process.env.DATA_DIR+'/feed':'.feed'
 mkdirSync(dir,{recursive:true})
 const file=dir+'/regions-v1.json'
 let state={items:[],sources:{}}
@@ -65,6 +65,7 @@ export function start(server){
     res.end(JSON.stringify({...state,items,busy}))
   })
 }
+
 
 
 

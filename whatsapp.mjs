@@ -9,10 +9,10 @@ export function eligible(i){
   return /^(товары|goods|товарлар)$/iu.test(i.type.trim()) && /^\d+(\.\d+)?$/.test(amount) && Number(amount)>400000
 }
 export function whatsapp(server,items){
-  const dir=join(process.env.LOCALAPPDATA||homedir(),'AmanTenderWA')
+  const dir=server.cloudOrigin?join(process.env.DATA_DIR||'/data','wa'):join(process.env.LOCALAPPDATA||homedir(),'AmanTenderWA')
   const file=join(dir,'settings.json')
   let config={enabled:false,seen:[]}, client, code='',lastPair=0,qr='',status='idle',error='',sending=false
-  const active=()=>server.httpServer?.address()?.port===4186
+  const active=()=>!!server.cloudOrigin||server.httpServer?.address()?.port===4186
   function save(){
     mkdirSync(dir,{recursive:true})
     writeFileSync(file+'.tmp',JSON.stringify(config))
@@ -80,9 +80,11 @@ export function whatsapp(server,items){
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Content-Type','application/json')
     const host=req.headers.host
-    if(!active()||!['localhost:4186','127.0.0.1:4186','[::1]:4186'].includes(host)||
-      !['::1','127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)||
-      req.headers.origin!=='http://'+host||req.method!=='POST'||req.headers['x-tender']!=='1'){
+    const sameOrigin=server.cloudOrigin
+      ? req.headers.origin===server.cloudOrigin
+      : ['localhost:4186','127.0.0.1:4186','[::1]:4186'].includes(host)&&
+        ['::1','127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)&&req.headers.origin==='http://'+host
+    if(!active()||!sameOrigin||req.method!=='POST'||req.headers['x-tender']!=='1'){
       res.statusCode=403;return res.end('{}')
     }
     try{
@@ -138,6 +140,7 @@ export function whatsapp(server,items){
     finally{sending=false}
   }
 }
+
 
 
 
