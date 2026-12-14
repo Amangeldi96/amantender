@@ -1,7 +1,7 @@
 import WhatsApp from './WhatsApp'
 import AI from './AI'
 import React,{useState,useEffect} from 'react'
-import {ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,Bell,BellRing,Sparkles,Building2,CalendarClock,Wallet,ExternalLink} from 'lucide-react'
+import {ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,Building2,CalendarClock,Wallet,ExternalLink} from 'lucide-react'
 import './orders.css'
 
 const hosts=['zakupki.gov.kg','zakupki.okmot.kg']
@@ -39,8 +39,6 @@ export default function Orders(){
   const [limit,setLimit]=useState(40)
   const seen=React.useRef(null)
   const [fresh,setFresh]=useState({})
-  const [toast,setToast]=useState(0)
-  const [notify,setNotify]=useState(typeof Notification!=='undefined'&&Notification.permission==='granted')
   useEffect(()=>{
     if(!data?.items)return
     const urls=data.items.map(i=>i.url)
@@ -50,10 +48,7 @@ export default function Orders(){
     added.forEach(i=>seen.current.add(i.url))
     const now=Date.now()
     setFresh(f=>{const n={...f};added.forEach(i=>n[i.url]=now);return n})
-    setToast(t=>t+added.length)
-    if(notify)added.slice(0,3).forEach(i=>new Notification('Жаңы тендер · '+i.amount+' сом',{body:i.title+'\n'+i.buyer,tag:i.url}))
   },[data])
-  useEffect(()=>{document.title=(toast?'('+toast+') ':'')+'Aman Tender'},[toast])
   useEffect(()=>{
     const t=setInterval(()=>setFresh(f=>{const n={};for(const k in f)if(Date.now()-f[k]<15*60000)n[k]=f[k];return n}),60000)
     return ()=>clearInterval(t)
@@ -95,11 +90,9 @@ export default function Orders(){
       <div className="orderLine">
         <strong className="brand"><span className="mark">A</span>AMAN<em>TENDER</em></strong>
         <div className="lineRight"><AI/><WhatsApp/>
-        {typeof Notification!=='undefined'&&<button className={'bell'+(notify?' on':'')} title="Жаңы тендер келгенде билдирүү" onClick={async()=>{if(notify)return setNotify(false);setNotify(await Notification.requestPermission()==='granted')}}>{notify?<BellRing size={16}/>:<Bell size={16}/>}<span>{notify?'Билдирүү күйүк':'Билдирүү'}</span></button>}
         <span className={'pulse'+(live?' on':'')}><Radio size={15}/>{error?'Байланыш жок':live?'LIVE · ар мүнөт':'Текшерилүүдө'}</span>
         </div>
       </div>
-      {toast>0&&<button className="toast" onClick={()=>{setToast(0);document.querySelector('.orders').scrollTo({top:0,behavior:'smooth'})}}><Sparkles size={18}/>{toast} жаңы тендер келди<X size={16}/></button>}
       <header className="hero">
         <p className="kicker">{today} · Бишкек убактысы · Товарлар гана</p>
         <h1>Жаңы <span>тендерлер.</span></h1>

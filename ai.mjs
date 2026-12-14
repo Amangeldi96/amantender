@@ -5,7 +5,19 @@ import {join} from 'node:path'
 // The OpenAI key lives only in the server environment (.env next to this file, or the host's variables).
 try{if(existsSync('.env'))process.loadEnvFile('.env')}catch{}
 const model=process.env.OPENAI_MODEL||'gpt-6-luna'
-export const defaultExclude=['Бензин, дизель жана башка күйүүчү май','Тамак-аш','Медициналык аппараттар жана жабдуулар','Компьютерлер жана оргтехника','Канцелярия','Үй буюмдары жана чарба товарлары']
+export const defaultExclude=['Бензин жана күйүүчү май','Дары-дармек','Канцелярия','Тамак-аш','Кир жуучу каражаттар','Идиш жуучу жана тазалоочу каражаттар']
+// Backup keyword rules: they work even without OpenAI and catch obvious cases before the model is asked.
+const keywords={
+  'Бензин жана күйүүчү май':/бензин|дизельн\S* топлив|дизтоплив|\bдт\b|\bаи-?\s?(80|92|95|98)\b|\bгсм\b|горюче-?смазоч|топлив[оа]\b|мазут|керосин|күйүүчү май/iu,
+  'Дары-дармек':/лекарств|медикамент|фармацевт|фармакопе|вакцин|антибиотик|таблетк|ампул|инъекц|дары-дармек|дары дармек/iu,
+  'Канцелярия':/канцеляр|канцтовар|бумаг\S* (офисн|для офисн|а4|формата)|офисн\S* бумаг|ручк\S* шарик|шарикова|карандаш|степлер|скрепк|скоросшивател|тетрад|кеңсе буюм/iu,
+  'Тамак-аш':/продукт\S* питани|продовольств|продуктов питания|организаци\S* питани|горяч\S* питани|\bмяс[оа]\b|говядин|баранин|куриц|\bмолок[оа]|молочн|кисломолоч|\bхлеб|\bмук[аи]\b|\bсахар|\bкруп[аы]\b|\bрис\b|макарон|овощ|фрукт|картофел|масл\S* (растител|подсолнечн|сливочн)|яйц[оа]|\bчай\b|кондитер|тамак-аш|азык-түлүк/iu,
+  'Кир жуучу каражаттар':/стиральн|для стирки|порош\S* стираль|кондиционер\S* для бель|отбеливател|хозяйственн\S* мыл|кир жуучу/iu,
+  'Идиш жуучу жана тазалоочу каражаттар':/моющ|для (мытья )?посуд|чистящ|бытов\S* хими|дезинфиц|санитарн\S* средств|средств\S* для мыть|\bмыл[оа]\b|жидк\S* мыл|туалетн\S* бумаг|освежител|идиш жуучу|тазалоочу/iu
+}
+// JavaScript's \b only knows Latin letters, so rebuild it for Cyrillic words.
+for(const k in keywords)keywords[k]=new RegExp(keywords[k].source.replaceAll('\\b','(?:(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}]))'),'iu')
+const VERSION=2
 
 const norm=s=>String(s||'').toLowerCase().replace(/[«»"'“”„`]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const stop=new Set(['оао','ооо','ао','гу','гп','мп','оф','ми','кр','и','в','по','на','для','филиал','кыргызской','республики','кыргызстан','кыргыз','города','город','шаары','шаардык','района','район','области','облусу','обл'])
@@ -13,6 +25,8 @@ export function ai(dir){
   const file=join(dir,'ai.json')
   let config={orgs:[],exclude:defaultExclude,cache:{},log:[],error:''}
   try{config={...config,...JSON.parse(readFileSync(file,'utf8'))}}catch{}
+  // New default list (v2): replace the old defaults once and forget old AI answers.
+  if(config.version!==VERSION){config.exclude=[...defaultExclude];config.cache={};config.version=VERSION}
   function save(){
     mkdirSync(dir,{recursive:true})
     const keys=Object.keys(config.cache)
@@ -34,6 +48,13 @@ export function ai(dir){
       return words.length>0&&words.every(w=>{const stem=w.slice(0,Math.max(4,w.length-2));return have.some(b=>b.startsWith(stem))})
     })||''
   }
+  // Equipment, furniture or mixed lists are left to the AI: "стиральная машина", "холодильник для лекарств", "ящик для хлеба".
+  const equipment=/машин|холодильник|морозильн|оборудован|ящик|шкаф|стеллаж|мебел|техник|аппарат|станок|контейнер|тележк|посудомоечн|кулер|плит[аы]|печ[ьи]|котел|котл|насос|запчаст|инвентар/iu
+  function byKeyword(text){
+    if(equipment.test(text))return ''
+    for(const c of config.exclude){const re=keywords[c];if(re&&re.test(text))return c}
+    return ''
+  }
   async function describe(item){
     let text=''
     try{
@@ -45,15 +66,21 @@ export function ai(dir){
   async function classify(item){
     const cached=config.cache[item.url]
     if(cached)return cached
+    const hit=byKeyword(item.title)
+    if(hit){const r={exclude:true,category:hit};config.cache[item.url]=r;return r}
     const key=process.env.OPENAI_API_KEY
-    if(!key)return null
     const lots=await describe(item)
+    const lotHit=byKeyword(lots)
     const categories=config.exclude
     const body={model,input:[
-      {role:'system',content:'Сен мамлекеттик сатып алуулардын тендерлерин товардын түрү боюнча бөлүштүрөсүң. Тендер ТӨМӨНКҮ категориялардын бирине таандык болсо exclude=true кой, болбосо exclude=false. Шек болсо exclude=false. Категориялар:\n- '+categories.join('\n- ')},
+      {role:'system',content:'Сен Кыргызстандын мамлекеттик сатып алууларындагы тендерлерди товардын түрү боюнча текшересиң. Тендердин аталышы жана лоттору орусча же кыргызча болушу мүмкүн.\nЭгер тендердеги товарлардын негизги бөлүгү (же лоттордун көбү) төмөнкү ТЫЮУ САЛЫНГАН категориялардын бирине кирсе, exclude=true кой. Мисалы: бензин, дизель, ГСМ; дары-дармек, медикаменттер; кеңсе буюмдары, кагаз А4, ручкалар; азык-түлүк, эт, сүт, нан, ун, жашылча; кир жуучу порошок; идиш жуучу, тазалоочу жана жуучу каражаттар, самын, тиричилик химиясы.\nБашка товарлар үчүн (курулуш материалдары, жабдуулар, эмерек, автозапчасть ж.б.) exclude=false. category талаасына товардын түрүн 2-4 сөз менен кыргызча жаз.\nТыюу салынган категориялар:\n- '+categories.join('\n- ')},
       {role:'user',content:'Аталышы: '+item.title+'\nУюм: '+item.buyer+'\nСумма: '+item.amount+(lots?'\nЛоттор:\n'+lots:'')}
     ],text:{format:{type:'json_schema',name:'verdict',strict:true,schema:{type:'object',additionalProperties:false,
       properties:{exclude:{type:'boolean'},category:{type:'string',description:'Товардын түрү, 2-4 сөз, кыргызча'}},required:['exclude','category']}}}}
+    if(!key){
+      if(lotHit){const r={exclude:true,category:lotHit};config.cache[item.url]=r;return r}
+      return null
+    }
     const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(45000),
       headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(body)})
     if(!res.ok){
@@ -68,21 +95,21 @@ export function ai(dir){
     config.cache[item.url]=result
     return result
   }
-  // Returns {send, category, watched}. Fails open: if the AI is unreachable the tender is still sent.
+  // Banned goods are never sent, not even from watched organisations.
+  // If OpenAI is unreachable the keyword rules still apply and other tenders are sent.
   async function decide(item){
     const org=watched(item)
-    if(org){note(item,'priority','');return {send:true,watched:org}}
-    try{
-      const v=await classify(item)
-      config.error=''
-      if(!v){return {send:true}}
-      note(item,v.exclude?'skip':'send',v.category)
-      return {send:!v.exclude,category:v.category}
-    }catch(e){
+    let v=null
+    try{v=await classify(item);config.error=''}
+    catch(e){
       config.error=e.message;save()
       console.warn('AI',e.message)
-      return {send:true}
+      const hit=byKeyword(item.title)
+      if(hit)v={exclude:true,category:hit}
     }
+    if(v?.exclude){note(item,'skip',v.category);return {send:false,category:v.category}}
+    note(item,org?'priority':'send',v?.category||'')
+    return {send:true,watched:org||undefined,category:v?.category}
   }
   function note(item,action,category){
     if(config.log.some(l=>l.url===item.url))return

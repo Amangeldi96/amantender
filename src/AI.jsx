@@ -32,7 +32,7 @@ export default function AI(){
         <p>ИИ жардамчы ушул компьютердеги TenderParser серверинде иштейт.</p>
         <div className="waMethods"><a href="http://localhost:4186/#ai" target="_blank" rel="noreferrer">Компьютерден ачуу</a></div>
       </>:<>
-      <p>WhatsApp'ка жөнөтүүдөн мурун ИИ ар бир тендердин товарын текшерет. Тандалган уюмдардын тендерлери биринчи жана чыпкасыз жөнөтүлөт.</p>
+      <p>WhatsApp'ка жөнөтүүдөн мурун ИИ ар бир тендердин товарын текшерет. Тандалган уюмдардын тендерлери биринчи жөнөтүлөт. Төмөнкү товарлар эч качан топко жөнөтүлбөйт.</p>
       {state&&<div className={'aiStatus'+(state.hasKey&&!state.error?' ok':'')}>
         {state.hasKey?(state.error?'ИИ ката берди: '+state.error:'ИИ иштеп турат · '+state.model):'OpenAI ачкычы табылган жок. .env файлын текшериңиз.'}
       </div>}
