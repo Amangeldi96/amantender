@@ -46,7 +46,7 @@ export async function lotDetails(order,index,session){
   })
   $('p span.label').after(' ')
   const notes=$('p.extendtitle,p:has(span.label),h3').toArray().map(text).filter(t=>t&&!t.endsWith(':'))
-  const files=[...docs].map(([url,name],i)=>[session?url:'/api/lot-file?'+new URLSearchParams({number:order.number,lot:index,file:i}),name])
+  const files=[...docs].map(([url,name],i)=>[session?url:'/api/lot-file?'+new URLSearchParams({host:order.host,number:order.number,lot:index,file:i}),name])
   return {rows,notes,docs:files}
 }
 
@@ -76,3 +76,4 @@ export async function sendLotFile(order,index,file,res){
   async function* content(){yield prefix;yield* stream}
   await pipeline(content(),res)
 }
+

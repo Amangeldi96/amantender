@@ -58,16 +58,24 @@ export default function Orders(){
     return ()=>clearInterval(t)
   },[])
   useEffect(()=>{
-    let closed=false,timer
+    let closed=false,timer,loaded=false
     async function read(){
       let delay=10000
       try{
-        const response=await fetch('/api/orders',{signal:AbortSignal.timeout(12000)})
+        const response=await fetch('/api/orders',{signal:AbortSignal.timeout(35000)})
         const next=await response.json()
         if(!Array.isArray(next.items)) throw Error()
         if(next.busy) delay=5000
-        if(!closed){setData(next);setError(false)}
-      }catch{if(!closed)setError(true)}
+        if(!closed){loaded=true;setData(next);setError(false)}
+            }catch{
+        if(!closed)setError(true)
+        if(!loaded){
+          try{
+            const backup=await (await fetch('/orders.json')).json()
+            if(!closed&&backup.items?.length){setData(backup);loaded=true}
+          }catch{}
+        }
+      }
       if(!closed)timer=setTimeout(read,delay)
     }
     read()
@@ -85,7 +93,7 @@ export default function Orders(){
     <div className="orderWrap">
       <div className="orderLine">
         <strong className="brand"><span className="mark">A</span>AMAN<em>TENDER</em></strong>
-        <div className="lineRight"><WhatsApp/>
+        <div className="lineRight">{['localhost','127.0.0.1'].includes(location.hostname)&&<WhatsApp/>}
         {typeof Notification!=='undefined'&&<button className={'bell'+(notify?' on':'')} title="Жаңы тендер келгенде билдирүү" onClick={async()=>{if(notify)return setNotify(false);setNotify(await Notification.requestPermission()==='granted')}}>{notify?<BellRing size={16}/>:<Bell size={16}/>}<span>{notify?'Билдирүү күйүк':'Билдирүү'}</span></button>}
         <span className={'pulse'+(live?' on':'')}><Radio size={15}/>{error?'Байланыш жок':live?'LIVE · ар мүнөт':'Текшерилүүдө'}</span>
         </div>
@@ -109,7 +117,7 @@ export default function Orders(){
       </div>
       <div className="orderTabs">{['',...hosts].map(h=><button key={h} aria-pressed={host===h} onClick={()=>{setHost(h);setLimit(40)}}>{h||'Бардык порталдар'}<i>{items.filter(i=>!h||i.host===h).length}</i></button>)}</div>
       <div className="sources">
-        {error&&<p role="alert">Сервер менен байланыш үзүлдү. Кайра текшерилүүдө.</p>}
+        {error&&<p role="alert">Сервер жооп бербей жатат. Акыркы сакталган жарыялар көрсөтүлөт.</p>}
         {hosts.map(h=>{
           const s=data?.sources[h]
           return s&&<small key={h} className={s.error?'warn':''}>{h} · {s.error?'Маалымат толук жаңырган жок. ':''}{s.updated?'жаңыланды '+new Date(s.updated).toLocaleString('ru-RU',zone):''}</small>
@@ -146,7 +154,7 @@ function Detail({item,close}){
   useEffect(()=>{
     const controller=new AbortController()
     setData(null)
-    fetch('/api/detail?number='+encodeURIComponent(item.number),{signal:controller.signal})
+    fetch('/api/detail?number='+encodeURIComponent(item.number)+'&host='+item.host,{signal:controller.signal})
       .then(r=>r.json()).then(d=>setData(d.blocks?d:false))
       .catch(()=>{if(!controller.signal.aborted)setData(false)})
     return ()=>controller.abort()
@@ -180,7 +188,7 @@ function Detail({item,close}){
         {data===false&&<div role="alert">Порталдан толук маалымат алынган жок. <button onClick={()=>retry(attempt+1)}>Кайра аракет кылуу</button></div>}
         {data?.blocks&&<div className="grid">
           {data.blocks.map((b,i)=>b.heading?<h3 key={i}>{b.heading}</h3>:b.cells?
-            b.lot!=null?<Lot key={i} number={item.number} index={b.lot} cells={b.cells}/>:<section key={i}>{b.cells.map((c,j)=><div key={j}>{c}</div>)}</section>:
+            b.lot!=null?<Lot key={i} host={item.host} number={item.number} index={b.lot} cells={b.cells}/>:<section key={i}>{b.cells.map((c,j)=><div key={j}>{c}</div>)}</section>:
             <div className={'field'+(b.value.length>60?' wide':'')} key={i}><small>{b.label}</small><span>{b.value}</span></div>)}
         </div>}
       </div>
@@ -188,14 +196,14 @@ function Detail({item,close}){
   </dialog>
 }
 
-function Lot({number,index,cells}){
+function Lot({host,number,index,cells}){
   const [open,setOpen]=useState(false)
   const [result,setResult]=useState(null)
   const [attempt,retry]=useState(0)
   useEffect(()=>{
     if(!open||result)return
     const controller=new AbortController()
-    fetch('/api/detail?'+new URLSearchParams({number,lot:index}),{signal:controller.signal})
+    fetch('/api/detail?'+new URLSearchParams({host,number,lot:index}),{signal:controller.signal})
       .then(r=>r.json()).then(d=>setResult(d.rows?d:false))
       .catch(()=>{if(!controller.signal.aborted)setResult(false)})
     return ()=>controller.abort()
@@ -215,6 +223,7 @@ function Lot({number,index,cells}){
     </div></div>
   </article>
 }
+
 
 
 

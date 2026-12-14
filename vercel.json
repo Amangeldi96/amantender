@@ -1,0 +1,1 @@
+{"framework":"vite","functions":{"api/*.mjs":{"includeFiles":"public/orders.json","maxDuration":60}}}

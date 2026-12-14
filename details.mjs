@@ -46,11 +46,12 @@ export async function details(order,session){
     session.cookie=res.headers.getSetCookie().map(s=>s.split(';')[0]).join('; ')
     return data
   }
-  data.docs=data.docs.map(([,name],file)=>['/api/lot-file?'+new URLSearchParams({number:order.number,file}),name])
+  data.docs=data.docs.map(([,name],file)=>['/api/lot-file?'+new URLSearchParams({host:order.host,number:order.number,file}),name])
   if(cache.size>=100)cache.delete(cache.keys().next().value)
   cache.set(order.url,{until:Date.now()+300000,data})
   return data
 }
+
 
 
 
