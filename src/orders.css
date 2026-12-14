@@ -240,3 +240,11 @@
 .aiLog a b{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#d4ff3a}
 .aiLog a.skip b{color:#ff8a9c}.aiLog a.priority b{color:#ffd23a}
 .aiLog a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aiRange{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin:6px 0}
+.aiRange label{display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600;color:#8b8f98}
+.waBox .aiRange input{margin:0;font-size:15px;background:#15181d;border:1px solid #2a2e36;border-radius:14px;padding:12px 14px;appearance:textfield;-moz-appearance:textfield}
+.aiRange input::-webkit-inner-spin-button{display:none}
+.waBox .aiRange input:focus{outline:0;border-color:#d4ff3a}
+.waBox .aiRange button{margin:0;border-radius:14px;padding:13px 16px;font-size:14px}
+.waBox .aiHint{margin:6px 0 0;font-size:13px;color:#a9aeb7}
+@media(max-width:480px){.aiRange{grid-template-columns:1fr 1fr}.waBox .aiRange button{grid-column:1/-1}}

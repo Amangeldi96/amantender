@@ -17,16 +17,16 @@ const keywords={
 }
 // JavaScript's \b only knows Latin letters, so rebuild it for Cyrillic words.
 for(const k in keywords)keywords[k]=new RegExp(keywords[k].source.replaceAll('\\b','(?:(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}]))'),'iu')
-const VERSION=2
+const VERSION=3
 
 const norm=s=>String(s||'').toLowerCase().replace(/[«»"'“”„`]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const stop=new Set(['оао','ооо','ао','гу','гп','мп','оф','ми','кр','и','в','по','на','для','филиал','кыргызской','республики','кыргызстан','кыргыз','города','город','шаары','шаардык','района','район','области','облусу','обл'])
 export function ai(dir){
   const file=join(dir,'ai.json')
-  let config={orgs:[],exclude:defaultExclude,cache:{},log:[],error:''}
+  let config={orgs:[],exclude:defaultExclude,minAmount:400000,maxAmount:null,cache:{},log:[],error:''}
   try{config={...config,...JSON.parse(readFileSync(file,'utf8'))}}catch{}
-  // New default list (v2): replace the old defaults once and forget old AI answers.
-  if(config.version!==VERSION){config.exclude=[...defaultExclude];config.cache={};config.version=VERSION}
+  // v2 replaced the default goods list once. v3 also asks about construction materials, so old AI answers are forgotten.
+  if(config.version!==VERSION){if(!(config.version>=2))config.exclude=[...defaultExclude];config.cache={};config.version=VERSION}
   function save(){
     mkdirSync(dir,{recursive:true})
     const keys=Object.keys(config.cache)
@@ -63,6 +63,28 @@ export function ai(dir){
     }catch{}
     return text.slice(0,2500)
   }
+  async function ask(name,system,user,properties){
+    const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(45000),
+      headers:{authorization:'Bearer '+process.env.OPENAI_API_KEY,'content-type':'application/json'},
+      body:JSON.stringify({model,input:[{role:'system',content:system},{role:'user',content:user}],
+        text:{format:{type:'json_schema',name,strict:true,schema:{type:'object',additionalProperties:false,properties,required:Object.keys(properties)}}}})})
+    if(!res.ok){
+      const e=await res.json().catch(()=>({}))
+      throw Error('OpenAI '+res.status+(e.error?.message?': '+String(e.error.message).slice(0,160):''))
+    }
+    const data=await res.json()
+    return JSON.parse(data.output?.flatMap(o=>o.content||[]).find(c=>c.type==='output_text')?.text)
+  }
+  // The documents worth sending for construction materials, at most three.
+  async function pickFiles(item,files){
+    if(!process.env.OPENAI_API_KEY)return []
+    const list=files.slice(0,60)
+    const {files:chosen}=await ask('documents',
+      'Сага тендердин документтеринин тизмеси берилет. Курулуш материалдарына тиешелүү пайдалуу документтерди гана танда: техникалык тапшырма (ТЗ), техническая спецификация, таблица цен, ведомость, смета, материалдардын тизмеси. Эң керектүүсүн биринчи кой, эң көп 3 документ. Башка товардын лотуна тиешелүү документтерди, келишимдин долбоорун, жалпы көрсөтмөлөрдү, арыздын формаларын жана гарантиялык каттарды тандаба. Ылайыктуусу жок болсо бош тизме кайтар. Документтердин номерлерин гана кайтар.',
+      'Тендер: '+item.title+'\nДокументтер:\n'+list.map((f,i)=>i+'. '+f.name+(f.lot?' (лот: '+f.lot+')':' (жалпы)')).join('\n'),
+      {files:{type:'array',items:{type:'integer'}}})
+    return [...new Set(chosen)].filter(i=>list[i]).slice(0,3).map(i=>list[i])
+  }
   async function classify(item){
     const cached=config.cache[item.url]
     if(cached)return cached
@@ -72,26 +94,16 @@ export function ai(dir){
     const lots=await describe(item)
     const lotHit=byKeyword(lots)
     const categories=config.exclude
-    const body={model,input:[
-      {role:'system',content:'Сен Кыргызстандын мамлекеттик сатып алууларындагы тендерлерди товардын түрү боюнча текшересиң. Тендердин аталышы жана лоттору орусча же кыргызча болушу мүмкүн.\nЭгер тендердеги товарлардын негизги бөлүгү (же лоттордун көбү) төмөнкү ТЫЮУ САЛЫНГАН категориялардын бирине кирсе, exclude=true кой. Мисалы: бензин, дизель, ГСМ; дары-дармек, медикаменттер; кеңсе буюмдары, кагаз А4, ручкалар; азык-түлүк, эт, сүт, нан, ун, жашылча; кир жуучу порошок; идиш жуучу, тазалоочу жана жуучу каражаттар, самын, тиричилик химиясы.\nБашка товарлар үчүн (курулуш материалдары, жабдуулар, эмерек, автозапчасть ж.б.) exclude=false. category талаасына товардын түрүн 2-4 сөз менен кыргызча жаз.\nТыюу салынган категориялар:\n- '+categories.join('\n- ')},
-      {role:'user',content:'Аталышы: '+item.title+'\nУюм: '+item.buyer+'\nСумма: '+item.amount+(lots?'\nЛоттор:\n'+lots:'')}
-    ],text:{format:{type:'json_schema',name:'verdict',strict:true,schema:{type:'object',additionalProperties:false,
-      properties:{exclude:{type:'boolean'},category:{type:'string',description:'Товардын түрү, 2-4 сөз, кыргызча'}},required:['exclude','category']}}}}
     if(!key){
       if(lotHit){const r={exclude:true,category:lotHit};config.cache[item.url]=r;return r}
       return null
     }
-    const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(45000),
-      headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(body)})
-    if(!res.ok){
-      const e=await res.json().catch(()=>({}))
-      throw Error('OpenAI '+res.status+(e.error?.message?': '+String(e.error.message).slice(0,160):''))
-    }
-    const data=await res.json()
-    const out=data.output?.flatMap(o=>o.content||[]).find(c=>c.type==='output_text')?.text
-    const verdict=JSON.parse(out)
+    const verdict=await ask('verdict',
+      'Сен Кыргызстандын мамлекеттик сатып алууларындагы тендерлерди товардын түрү боюнча текшересиң. Тендердин аталышы жана лоттору орусча же кыргызча болушу мүмкүн.\nЭгер тендердеги товарлардын негизги бөлүгү (же лоттордун көбү) төмөнкү ТЫЮУ САЛЫНГАН категориялардын бирине кирсе, exclude=true кой. Мисалы: бензин, дизель, ГСМ; дары-дармек, медикаменттер; кеңсе буюмдары, кагаз А4, ручкалар; азык-түлүк, эт, сүт, нан, ун, жашылча; кир жуучу порошок; идиш жуучу, тазалоочу жана жуучу каражаттар, самын, тиричилик химиясы.\nБашка товарлар үчүн (курулуш материалдары, жабдуулар, эмерек, автозапчасть ж.б.) exclude=false. category талаасына товардын түрүн 2-4 сөз менен кыргызча жаз.\nТендерде курулуш же оңдоо материалдары (цемент, кирпич, кум, щебень, арматура, металлопрокат, түтүк, жыгач, боёк, шыбак, чатыр, сантехника ж.б.) болсо, construction=true кой, болбосо false.\nТыюу салынган категориялар:\n- '+categories.join('\n- '),
+      'Аталышы: '+item.title+'\nУюм: '+item.buyer+'\nСумма: '+item.amount+(lots?'\nЛоттор:\n'+lots:''),
+      {exclude:{type:'boolean'},construction:{type:'boolean'},category:{type:'string',description:'Товардын түрү, 2-4 сөз, кыргызча'}})
     if(typeof verdict.exclude!=='boolean')throw Error('OpenAI: unexpected answer')
-    const result={exclude:verdict.exclude,category:String(verdict.category||'').slice(0,80)}
+    const result={exclude:verdict.exclude,construction:verdict.construction===true,category:String(verdict.category||'').slice(0,80)}
     config.cache[item.url]=result
     return result
   }
@@ -109,7 +121,7 @@ export function ai(dir){
     }
     if(v?.exclude){note(item,'skip',v.category);return {send:false,category:v.category}}
     note(item,org?'priority':'send',v?.category||'')
-    return {send:true,watched:org||undefined,category:v?.category}
+    return {send:true,watched:org||undefined,category:v?.category,construction:!!v?.construction}
   }
   function note(item,action,category){
     if(config.log.some(l=>l.url===item.url))return
@@ -117,7 +129,7 @@ export function ai(dir){
     save()
   }
   function view(){
-    return {hasKey:!!process.env.OPENAI_API_KEY,model,orgs:config.orgs,exclude:config.exclude,error:config.error,log:config.log.slice().reverse()}
+    return {hasKey:!!process.env.OPENAI_API_KEY,model,orgs:config.orgs,exclude:config.exclude,minAmount:config.minAmount,maxAmount:config.maxAmount,error:config.error,log:config.log.slice().reverse()}
   }
   function update({action,value}){
     const v=typeof value==='string'?value.replace(/\s+/g,' ').trim():''
@@ -126,9 +138,15 @@ export function ai(dir){
     else if(action==='addExclude'){if(!v||v.length>120||config.exclude.length>=40)throw Error();if(!config.exclude.includes(v)){config.exclude.push(v);config.cache={}}}
     else if(action==='removeExclude'){config.exclude=config.exclude.filter(o=>o!==v);config.cache={}}
     else if(action==='resetExclude'){config.exclude=defaultExclude;config.cache={}}
+    else if(action==='setRange'){
+      const {min,max}=value||{}
+      const ok=n=>Number.isFinite(n)&&n>=0&&n<=1e12
+      if(!ok(min)||(max!==null&&(!ok(max)||max<min)))throw Error()
+      config.minAmount=min;config.maxAmount=max
+    }
     else if(action!=='status')throw Error()
     save()
     return view()
   }
-  return {watched,decide,update,view}
+  return {watched,decide,pickFiles,update,view,range:()=>({min:config.minAmount,max:config.maxAmount})}
 }

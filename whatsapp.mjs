@@ -1,13 +1,19 @@
 import {recipient} from './groups.mjs'
 import {ai} from './ai.mjs'
+import {constructionFiles} from './docs.mjs'
 import {fork} from 'node:child_process'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs'
 
-export function eligible(i){
+export function eligible(i,{min,max}){
   const amount=i.amount.replace(/[\s\u00a0]/g,'').replace(/,(?=\d{3}(?:,|\.|$))/g,'').replace(',','.')
-  return /^(товары|goods|товарлар)$/iu.test(i.type.trim()) && /^\d+(\.\d+)?$/.test(amount) && Number(amount)>400000
+  return /^(товары|goods|товарлар)$/iu.test(i.type.trim()) && /^\d+(\.\d+)?$/.test(amount) && Number(amount)>=min && (max===null||Number(amount)<=max)
+}
+// WhatsApp bold is *text*; asterisks inside the text itself ("20*40 мм") would break it.
+const bold=s=>'*'+String(s).replace(/(?<=\d)\s*\*\s*(?=\d)/g,'×').replace(/\*/g,'').replace(/\s+/g,' ').trim()+'*'
+export function message(i,watched){
+  return [bold((watched?'⭐ ':'')+'№ '+i.number),i.buyer,bold(i.title),'Мөөнөтү: '+i.deadline,i.url].join('\n')
 }
 export function whatsapp(server,items){
   const dir=server.cloudOrigin?join(process.env.DATA_DIR||'/data','wa'):join(process.env.LOCALAPPDATA||homedir(),'AmanTenderWA')
@@ -23,10 +29,11 @@ export function whatsapp(server,items){
   let retries=0,retryTimer,watchdog,sequence=0
   const pending=new Map()
   function request(action,...args){
+    const limit=action==='sendFile'?120000:45000
     return new Promise((resolve,reject)=>{
       if(!client?.connected)return reject(Error('offline'))
       const id=++sequence
-      const timer=setTimeout(()=>{pending.delete(id);reject(Error('timeout'))},45000)
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('timeout'))},limit)
       pending.set(id,{resolve,reject,timer})
       client.send({id,action,args},e=>{if(e){clearTimeout(timer);pending.delete(id);reject(e)}})
     })
@@ -93,7 +100,16 @@ export function whatsapp(server,items){
     try{
       let body=''
       for await(const chunk of req){body+=chunk;if(body.length>1024)throw Error()}
-      res.end(JSON.stringify(helper.update(JSON.parse(body))))
+      const command=JSON.parse(body)
+      const before=helper.range()
+      const result=helper.update(command)
+      // A wider range applies to new tenders only: do not flood the group with ones that were skipped earlier.
+      if(command.action==='setRange'&&config.enabled){
+        const known=new Set(config.seen)
+        for(const i of items())if(!known.has(i.url)&&!eligible(i,before))config.seen.push(i.url)
+        save()
+      }
+      res.end(JSON.stringify(result))
     }catch{res.statusCode=400;res.end('{}')}
   })
   server.middlewares.use('/api/wa',async(req,res)=>{
@@ -145,24 +161,32 @@ export function whatsapp(server,items){
     sending=true
     const current=config
     try{
-      const seen=new Set(current.seen)
       const list=items().slice().reverse()
       // Tenders from watched organisations go out first.
       const ordered=[...list.filter(i=>helper.watched(i)),...list.filter(i=>!helper.watched(i))]
       for(const i of ordered){
         if(!current.enabled||current!==config||status!=='ready')break
-        if(seen.has(i.url))continue
-        const priority=helper.watched(i)&&/^(товары|goods|товарлар)$/iu.test(i.type.trim())
-        if(!priority&&!eligible(i))continue
+        if(current.seen.includes(i.url))continue
+        if(!eligible(i,helper.range()))continue
         const [date,time]=i.published.split(' ')
         if(Date.parse(date.split('.').reverse().join('-')+'T'+time+':00+06:00')<current.after-60000)continue
         const verdict=await helper.decide(i)
         if(!current.enabled||current!==config||status!=='ready')break
-        seen.add(i.url);current.seen.push(i.url);save()
+        current.seen.push(i.url);save()
         if(!verdict.send)continue
-        await request('send',current.to,[(verdict.watched?'⭐ Тандалган уюм · ':'🔔 ')+'Жаңы тендер №'+i.number,i.title,i.amount+' сом',i.buyer,'Акыркы мөөнөт · '+i.deadline,...(verdict.category?['🤖 '+verdict.category]:[]),i.url].join('\n'),{linkPreview:false,sendSeen:false})
+        await request('send',current.to,message(i,verdict.watched),{linkPreview:false,sendSeen:false})
         current.last=i.number;save()
         await new Promise(resolve=>setTimeout(resolve,2000))
+        if(!verdict.construction)continue
+        // The text is already delivered, so a document problem is only logged.
+        try{
+          for await(const file of constructionFiles(i,helper.pickFiles)){
+            if(!current.enabled||current!==config||status!=='ready')break
+            try{await request('sendFile',current.to,{name:file.name,type:file.type,data:file.data})}
+            catch(e){console.warn('Document not sent',i.number,e.message)}
+            await new Promise(resolve=>setTimeout(resolve,2000))
+          }
+        }catch(e){console.warn('Documents',i.number,e.message)}
       }
     }catch{current.enabled=false;error='Жөнөтүү токтоду. Акыркы билдирүүнү WhatsApp аркылуу текшериңиз.';save()}
     finally{sending=false}

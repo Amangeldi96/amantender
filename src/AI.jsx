@@ -1,5 +1,5 @@
 import React,{useState,useRef,useEffect} from 'react'
-import {Sparkles,X,Plus,Building2,Ban,Star,Send,RotateCcw} from 'lucide-react'
+import {Sparkles,X,Plus,Building2,Ban,Star,Send,RotateCcw,Wallet} from 'lucide-react'
 export default function AI(){
   const local=document.documentElement.dataset.cloud==='true'||location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
   const dialog=useRef(null)
@@ -9,6 +9,10 @@ export default function AI(){
   const [cat,setCat]=useState('')
   const [error,warn]=useState('')
   const [busy,wait]=useState(false)
+  const [min,setMin]=useState('')
+  const [max,setMax]=useState('')
+  const som=n=>Number(n).toLocaleString('ru-RU')
+  const badRange=min!==''&&max!==''&&Number(max)<Number(min)
   async function call(action,value){
     wait(true);warn('')
     try{
@@ -23,6 +27,10 @@ export default function AI(){
     if(!dialog.current.open)dialog.current.showModal()
     if(local)call('status')
   },[open])
+  useEffect(()=>{
+    if(!state)return
+    setMin(String(state.minAmount));setMax(state.maxAmount===null?'':String(state.maxAmount))
+  },[state?.minAmount,state?.maxAmount])
   return <>
     <button className="bell aiBtn" aria-label="ИИ жардамчы" onClick={()=>show(true)}><Sparkles size={16}/> ИИ</button>
     <dialog className="waBox aiBox" ref={dialog} onClose={()=>{show(false);warn('')}}>
@@ -36,6 +44,14 @@ export default function AI(){
       {state&&<div className={'aiStatus'+(state.hasKey&&!state.error?' ok':'')}>
         {state.hasKey?(state.error?'ИИ ката берди: '+state.error:'ИИ иштеп турат · '+state.model):'OpenAI ачкычы табылган жок. .env файлын текшериңиз.'}
       </div>}
+
+      <p className="waLabel"><Wallet size={14}/> Баа чеги (сом)</p>
+      <form className="aiRange" onSubmit={e=>{e.preventDefault();call('setRange',{min:Number(min||0),max:max===''?null:Number(max)})}}>
+        <label>Минимум<input type="number" inputMode="numeric" min="0" max="1000000000000" step="any" placeholder="0" value={min} onChange={e=>setMin(e.target.value)}/></label>
+        <label>Максимум<input type="number" inputMode="numeric" min="0" max="1000000000000" step="any" placeholder="Чексиз" value={max} onChange={e=>setMax(e.target.value)}/></label>
+        <button disabled={busy||!state||badRange}>Сактоо</button>
+      </form>
+      {state&&<p className="aiHint">{badRange?'Максимум минимумдан аз болбошу керек.':'Азыр топко '+som(state.minAmount)+' сомдон '+(state.maxAmount===null?'жогору, чексиз':som(state.maxAmount)+' сомго чейинки')+' тендерлер жөнөтүлөт.'}</p>}
 
       <p className="waLabel"><Star size={14}/> Тандалган уюмдар</p>
       <form className="aiAdd" onSubmit={async e=>{e.preventDefault();if(await call('addOrg',org))setOrg('')}}>

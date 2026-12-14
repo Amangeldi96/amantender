@@ -3,7 +3,7 @@ import {createRequire} from 'node:module'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 const require=createRequire(import.meta.url)
-const {Client}=require('whatsapp-web.js')
+const {Client,MessageMedia}=require('whatsapp-web.js')
 const QR=require('qrcode')
 const chrome=['/usr/bin/chromium','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
 // Chrome owns the profile. Never recursively remove a running browser's session on LOGOUT.
@@ -67,6 +67,11 @@ process.on('message',async({id,action,args})=>{
     else if(action==='groups')value=groupOptions(await client.getChats())
     else if(action==='lookup')value=(await client.getNumberId(args[0]))?._serialized
     else if(action==='send'){await client.sendMessage(...args);value=true}
+    else if(action==='sendFile'){
+      const [to,file]=args
+      await client.sendMessage(to,new MessageMedia(file.type,file.data,file.name),{sendMediaAsDocument:true,sendSeen:false})
+      value=true
+    }
     else if(action==='logout'){await client.logout();value=true}
     else throw Error()
     post({id,value})
