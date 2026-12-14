@@ -1,6 +1,7 @@
 import React,{useState,useRef,useEffect} from 'react'
 import {MessageCircle,X} from 'lucide-react'
 export default function WhatsApp(){
+  const mobile=navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))||window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches
   const local=location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
   const [byPhone,switchMode]=useState(location.hash==='#whatsapp-phone')
   const [sender,editSender]=useState('+996')
@@ -40,7 +41,17 @@ export default function WhatsApp(){
     <dialog className="waBox" ref={dialog} onClose={()=>{show(false);set({});list(null);pick('')}}>
       <button className="waClose" aria-label="Жабуу" onClick={()=>dialog.current.close()}><X/></button>
       <h2>WhatsApp</h2>
-      {!local?<>
+      {!local&&mobile?<div className="waGuide">
+        <h3>Автоматтык билдирүүлөрдү туташтыруу</h3>
+        <p>Туташтырууну TenderParser иштеп турган компьютерден баштаңыз.</p>
+        <ol>
+          <li>Компьютерде amantender.vercel.app сайтын ачып, <strong>WhatsApp → QR-код</strong> тандаңыз.</li>
+          <li>Телефондо WhatsApp → Байланышкан түзмөктөр → Түзмөктү байланыштыруу бөлүмүнөн компьютердеги кодду сканерлеңиз.</li>
+          <li>Компьютерден топту же алуучунун номерин тандап, «Билдирүүлөрдү иштетүү» басыңыз.</li>
+        </ol>
+        <p>QR-кодду колдоно албасаңыз, компьютерден «Телефон номери» дегенди тандаңыз.</p>
+        <small>Бир тендерди кол менен бөлүшүү үчүн аны ачып, «WhatsApp аркылуу бөлүшүү» басыңыз.</small>
+      </div>:!local?<>
         <p>WhatsApp байланышы ушул компьютердеги TenderParser серверинде иштейт. Туташуу ыкмасын тандаңыз.</p>
         <div className="waMethods">
           <a href="http://localhost:4186/#whatsapp-phone" target="_blank" rel="noreferrer">Телефон номери</a>
@@ -90,6 +101,8 @@ export default function WhatsApp(){
     </dialog>
   </>
 }
+
+
 
 
 

@@ -181,6 +181,7 @@ function Detail({item,close}){
         {data===null&&<div className="state"><span className="spinner"/>Жүктөлүүдө…</div>}
         {data&&!data.docs?.length&&<p className="none">Документ жок</p>}
         {data?.docs?.length>0&&<div className="docs">{data.docs.map(([url,name])=><a key={url} href={url} target="_blank" rel="noreferrer"><FileText size={20}/><span>{name}</span><ArrowUpRight size={16}/></a>)}</div>}
+        <a className="openBig waShare" href={'https://wa.me/?text='+encodeURIComponent(['№ '+item.number,item.title,item.amount+' сом','Акыркы мөөнөт · '+item.deadline,item.url].join('\n'))} target="_blank" rel="noreferrer">WhatsApp аркылуу бөлүшүү <ArrowUpRight size={18}/></a>
         <a className="openBig" href={item.url} target="_blank" rel="noreferrer">Порталдан толук көрүү <ArrowUpRight size={18}/></a>
       </aside>
       <div className="dInfo">
@@ -223,6 +224,7 @@ function Lot({host,number,index,cells}){
     </div></div>
   </article>
 }
+
 
 
 
