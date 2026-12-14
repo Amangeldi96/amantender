@@ -1,8 +1,11 @@
 import React,{useState,useRef,useEffect} from 'react'
 import {MessageCircle,X} from 'lucide-react'
 export default function WhatsApp(){
+  const local=location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  const [byPhone,switchMode]=useState(location.hash==='#whatsapp-phone')
+  const [sender,editSender]=useState('+996')
   const dialog=useRef(null)
-  const [open,show]=useState(location.hash==='#whatsapp')
+  const [open,show]=useState(['#whatsapp','#whatsapp-phone'].includes(location.hash))
   const [state,set]=useState({})
   const [mode,choose]=useState('group')
   const [groups,list]=useState(null)
@@ -13,20 +16,21 @@ export default function WhatsApp(){
   async function call(action){
     if(action!=='status'){wait(true);warn('')}
     try{
-      const r=await fetch('/api/wa',{method:'POST',headers:{'X-Tender':'1','Content-Type':'application/json'},body:JSON.stringify({action,...(mode==='group'?{group}:{phone:phone.replace(/\D/g,'')})})})
+      const r=await fetch('/api/wa',{method:'POST',headers:{'X-Tender':'1','Content-Type':'application/json'},body:JSON.stringify({action,senderPhone:action==='pair'?sender.replace(/\D/g,''):undefined,...(mode==='group'?{group}:{phone:phone.replace(/\D/g,'')})})})
+      if(r.status===429){warn('Бир мүнөттөн кийин кайра аракет кылыңыз.');return}
       if(!r.ok)throw Error()
       const data=await r.json()
       if(action==='groups'){list(data.groups);pick('');return}
       if(data.status!=='ready'||data.enabled){list(null);pick('')}
       set(data)
       warn(old=>old.startsWith('Сервер')?'':old)
-    }catch{warn(action==='groups'||(action==='enable'&&mode==='group')?'Топту текшерүү мүмкүн болбоду. Тизмени жаңыртыңыз.':action==='enable'?'Алуучунун WhatsApp номерин текшериңиз.':'Сервер менен байланыш жок. Кайра текшерилүүдө…')}
+    }catch{warn(action==='pair'?'Код алынган жок. Номерди өлкө коду менен текшериңиз же QR-кодду колдонуңуз.':action==='groups'||(action==='enable'&&mode==='group')?'Топту текшерүү мүмкүн болбоду. Тизмени жаңыртыңыз.':action==='enable'?'Алуучунун WhatsApp номерин текшериңиз.':'Сервер менен байланыш жок. Кайра текшерилүүдө…')}
     finally{if(action!=='status')wait(false)}
   }
   useEffect(()=>{
     if(!open)return
     if(!dialog.current.open)dialog.current.showModal()
-    if(location.port!=='4186'||busy)return
+    if(!local||busy)return
     call('status')
     const timer=setInterval(()=>call('status'),3000)
     return ()=>clearInterval(timer)
@@ -36,11 +40,31 @@ export default function WhatsApp(){
     <dialog className="waBox" ref={dialog} onClose={()=>{show(false);set({});list(null);pick('')}}>
       <button className="waClose" aria-label="Жабуу" onClick={()=>dialog.current.close()}><X/></button>
       <h2>WhatsApp</h2>
-      {location.port!=='4186'?<a href="http://localhost:4186/#whatsapp">Жергиликтүү серверден ачуу ↗</a>:<>
+      {!local?<>
+        <p>WhatsApp байланышы ушул компьютердеги TenderParser серверинде иштейт. Туташуу ыкмасын тандаңыз.</p>
+        <div className="waMethods">
+          <a href="http://localhost:4186/#whatsapp-phone" target="_blank" rel="noreferrer">Телефон номери</a>
+          <a href="http://localhost:4186/#whatsapp" target="_blank" rel="noreferrer">QR-код</a>
+        </div>
+        <small>Сервер иштеп турган компьютерден ачыңыз. Номер жана туташуу коду жалпы сайтка жөнөтүлбөйт.</small>
+      </>:<>
       <p>400 000 сомдон жогору жаңы товарлар гана. Мурунку жарыялар жөнөтүлбөйт.</p>
-      {state.status==='idle'&&<button onClick={()=>call('connect')}>QR-код чыгаруу</button>}
+      {state.status!=='ready'&&<div className="waMethods">
+        <button disabled={busy} aria-pressed={byPhone||state.status==='code'} onClick={()=>switchMode(true)}>Телефон номери</button>
+        <button disabled={busy} aria-pressed={!byPhone&&state.status!=='code'} onClick={()=>{switchMode(false);warn('');if(state.status==='code')call('cancelPair')}}>QR-код</button>
+      </div>}
+      {state.status==='idle'&&<button disabled={busy} onClick={()=>call('connect')}>Туташтырууну баштоо</button>}
       {state.status==='starting'&&<p>WhatsApp ачылууда…</p>}
-      {state.qr&&<><p>Биринчи телефондон WhatsApp → Байланышкан түзмөктөр → Түзмөктү байланыштыруу бөлүмүн ачып, кодду сканерлеңиз.</p><img src={state.qr} alt="WhatsApp QR"/> </>}
+      {state.status==='code'?<>
+        <p>Телефондон WhatsApp → Байланышкан түзмөктөр → Түзмөктү байланыштыруу → Телефон номери аркылуу байланыштыруу бөлүмүнө ушул кодду киргизиңиз.</p>
+        <output className="waCode">{state.code}</output>
+        <p>Кодду эч кимге бербеңиз. Бул SMS эмес.</p>
+        <button disabled={busy} onClick={()=>{switchMode(true);call('cancelPair')}}>Номерди өзгөртүү</button>
+      </>:state.status==='qr'&&(byPhone?<form onSubmit={e=>{e.preventDefault();call('pair')}}>
+        <label>Жөнөтүүчү WhatsApp номери<input type="tel" autoComplete="tel" required value={sender} onChange={e=>editSender(e.target.value)}/></label>
+        <button disabled={busy||!/^[1-9]\d{7,14}$/.test(sender.replace(/\D/g,''))}>{busy?'Күтө туруңуз…':'Код алуу'}</button>
+        <p>Өз номериңизди өлкө коду менен жазыңыз. Код ушул терезеде чыгат.</p>
+      </form>:<><p>WhatsApp → Байланышкан түзмөктөр → Түзмөктү байланыштыруу бөлүмүнөн сканерлеңиз.</p><img src={state.qr} alt="WhatsApp QR"/></>)}
       {state.status==='ready'&&!state.enabled&&<form onSubmit={e=>{e.preventDefault();call('enable')}}>
         <label>Кайда жөнөтүлөт?
           <select value={mode} disabled={busy} onChange={e=>{choose(e.target.value);pick('');warn('')}}>
@@ -66,5 +90,6 @@ export default function WhatsApp(){
     </dialog>
   </>
 }
+
 
 

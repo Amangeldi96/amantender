@@ -181,3 +181,4 @@
 .waBox small{color:#afb7c3}.waBox [role=alert]{color:#ffa480}
 .lineRight,.orderLine{flex-wrap:wrap}
 .waBox select{display:block;width:100%;padding:12px;border:1px solid #626976;background:#232832;color:white;border-radius:10px;margin:10px 0;font:inherit}.waBox button:disabled{opacity:.45;cursor:default}
+.waMethods{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}.waMethods a{text-decoration:none;font-size:14px}.waMethods button[aria-pressed=false]{background:#282d34;color:white}.waCode{display:block;text-align:center;font:700 28px monospace;letter-spacing:4px;color:#d4ff3a;background:#222730;border-radius:14px;padding:18px 0}

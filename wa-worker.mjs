@@ -10,7 +10,23 @@ const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Progra
 const client=new Client({userAgent:false,authTimeoutMs:60000,webVersionCache:{type:'none'},puppeteer:{
   headless:true,args:['--disable-quic'],executablePath:chrome,userDataDir:join(process.argv[2],'browser-v2')
 }})
-let stopping=false,version=0
+let stopping=false,version=0,phoneMode=false,expiry
+function clearPair(){
+  phoneMode=false
+  clearTimeout(expiry)
+  version++
+}
+async function returnToQR(){
+  clearPair()
+  post({status:'starting'})
+  try{await client.cancelPairingCode()}catch{await close()}
+}
+client.on('code',code=>{
+  if(!phoneMode||!code)return
+  post({status:'code',code})
+  clearTimeout(expiry)
+  expiry=setTimeout(returnToQR,150000)
+})
 function post(payload){if(process.connected&&!stopping)process.send(payload)}
 async function close(){
   if(stopping)return
@@ -20,12 +36,13 @@ async function close(){
   process.exit(0)
 }
 client.on('qr',async code=>{
+  if(phoneMode)return
   const n=++version
   const qr=await QR.toDataURL(code,{width:290,margin:4})
   if(n===version)post({status:'qr',qr})
 })
-client.on('authenticated',()=>{version++;post({status:'starting'})})
-client.on('ready',()=>{version++;post({status:'ready',sender:client.info.wid._serialized})})
+client.on('authenticated',()=>{clearPair();post({status:'starting'})})
+client.on('ready',()=>{clearPair();post({status:'ready',sender:client.info.wid._serialized})})
 client.on('auth_failure',()=>{post({status:'failed'});void close()})
 client.on('disconnected',reason=>{
   version++
@@ -38,7 +55,16 @@ process.on('disconnect',close)
 process.on('message',async({id,action,args})=>{
   try{
     let value
-    if(action==='groups')value=groupOptions(await client.getChats())
+    if(action==='pair'){
+      phoneMode=true
+      version++
+      try{
+        await client.requestPairingCode(args[0],true)
+        value=true
+      }catch(e){await returnToQR();throw e}
+    }
+    else if(action==='cancelPair'){await returnToQR();value=true}
+    else if(action==='groups')value=groupOptions(await client.getChats())
     else if(action==='lookup')value=(await client.getNumberId(args[0]))?._serialized
     else if(action==='send'){await client.sendMessage(...args);value=true}
     else if(action==='logout'){await client.logout();value=true}
@@ -51,6 +77,7 @@ client.initialize().then(()=>client.pupBrowser?.once('disconnected',close)).catc
   console.warn('WA initialization failed',e?.name||'timeout')
   void close()
 })
+
 
 
 

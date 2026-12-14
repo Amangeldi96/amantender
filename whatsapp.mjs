@@ -11,7 +11,7 @@ export function eligible(i){
 export function whatsapp(server,items){
   const dir=join(process.env.LOCALAPPDATA||homedir(),'AmanTenderWA')
   const file=join(dir,'settings.json')
-  let config={enabled:false,seen:[]}, client, qr='',status='idle',error='',sending=false
+  let config={enabled:false,seen:[]}, client, code='',lastPair=0,qr='',status='idle',error='',sending=false
   const active=()=>server.httpServer?.address()?.port===4186
   function save(){
     mkdirSync(dir,{recursive:true})
@@ -37,7 +37,7 @@ export function whatsapp(server,items){
     client=c
     function watch(){
       clearTimeout(watchdog)
-      watchdog=setTimeout(()=>{if(client===c&&c.connected)c.disconnect()},90000)
+      watchdog=setTimeout(()=>{if(client===c&&c.connected)c.disconnect()},status==='code'?200000:90000)
     }
     watch()
     c.on('message',m=>{
@@ -48,8 +48,8 @@ export function whatsapp(server,items){
         return
       }
       console.warn(new Date().toISOString(),'WA',m.status)
-      qr=m.qr||''
-      status=m.status==='ready'?'ready':m.status==='qr'?'qr':'starting'
+      code=m.code||'';qr=m.qr||''
+      status=['ready','qr','code'].includes(m.status)?m.status:'starting'
       error=m.status==='pairing'?'WhatsApp сессиясы аяктады. Жаңы QR-код даярдалууда.':''
       if(status==='ready'){
         clearTimeout(watchdog);retries=0;c.sender=m.sender
@@ -60,7 +60,7 @@ export function whatsapp(server,items){
       if(client!==c)return
       clearTimeout(watchdog)
       for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('offline'))}
-      pending.clear();client=null;qr=''
+      pending.clear();client=null;code='';qr=''
       if(retries++<3){
         status='starting';error='Байланыш калыбына келтирилүүдө…'
         retryTimer=setTimeout(connect,3000*retries)
@@ -88,7 +88,14 @@ export function whatsapp(server,items){
     try{
       let body=''
       for await(const chunk of req){body+=chunk;if(body.length>256)throw Error()}
-      const {action,phone,group}=JSON.parse(body)
+      const {action,phone,group,senderPhone}=JSON.parse(body)
+      if(action==='pair'){
+        if(status!=='qr'||typeof senderPhone!=='string'||!/^[1-9]\d{7,14}$/.test(senderPhone))throw Error()
+        if(Date.now()-lastPair<60000){res.statusCode=429;return res.end('{}')}
+        lastPair=Date.now()
+        await request('pair',senderPhone)
+      }
+      if(action==='cancelPair'&&status==='code')await request('cancelPair')
       if(action==='groups'){
         if(status!=='ready')throw Error()
         return res.end(JSON.stringify({groups:await request('groups')}))
@@ -108,7 +115,7 @@ export function whatsapp(server,items){
         if(client)await request('logout')
         clearTimeout(watchdog);clearTimeout(retryTimer);client=null;status='idle';qr='';error=''
       }
-      res.end(JSON.stringify({status,qr,error,enabled:config.enabled,phone:config.phone,groupName:config.groupName,last:config.last}))
+      res.end(JSON.stringify({status,qr,code:status==='code'?code:undefined,error,enabled:config.enabled,phone:config.phone,groupName:config.groupName,last:config.last}))
     }catch{res.statusCode=400;res.end('{}')}
   })
   return async function notify(){
@@ -131,5 +138,6 @@ export function whatsapp(server,items){
     finally{sending=false}
   }
 }
+
 
 

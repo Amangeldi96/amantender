@@ -93,7 +93,7 @@ export default function Orders(){
     <div className="orderWrap">
       <div className="orderLine">
         <strong className="brand"><span className="mark">A</span>AMAN<em>TENDER</em></strong>
-        <div className="lineRight">{['localhost','127.0.0.1'].includes(location.hostname)&&<WhatsApp/>}
+        <div className="lineRight"><WhatsApp/>
         {typeof Notification!=='undefined'&&<button className={'bell'+(notify?' on':'')} title="Жаңы тендер келгенде билдирүү" onClick={async()=>{if(notify)return setNotify(false);setNotify(await Notification.requestPermission()==='granted')}}>{notify?<BellRing size={16}/>:<Bell size={16}/>}<span>{notify?'Билдирүү күйүк':'Билдирүү'}</span></button>}
         <span className={'pulse'+(live?' on':'')}><Radio size={15}/>{error?'Байланыш жок':live?'LIVE · ар мүнөт':'Текшерилүүдө'}</span>
         </div>
@@ -223,6 +223,7 @@ function Lot({host,number,index,cells}){
     </div></div>
   </article>
 }
+
 
 
 
