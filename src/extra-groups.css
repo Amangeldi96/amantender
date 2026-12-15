@@ -1,0 +1,28 @@
+.extraGroups{border-top:1px solid var(--line);margin:20px 0;color:var(--ink)}
+.extraGroups h3{margin:18px 0 3px}
+.extraGroups small{display:block;font:400 13px/1.5 Inter,sans-serif;color:var(--mute)}
+.extraCard{margin:12px 0;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow-wrap:anywhere}
+.extraCard:has([aria-expanded=true]){border-color:var(--acid)}
+.waBox .extraHead,.waBox .extraSwitch{display:flex;align-items:center;text-align:left;gap:10px;color:var(--ink);background:transparent;width:100%;margin:0;padding:14px;border-radius:17px;font-size:15px}
+.extraHead span,.extraSwitch span{flex:1;min-width:0}
+.extraHead b,.extraHead em,.waBox .extraTags button{background:color-mix(in srgb,var(--acid) 10%,transparent);color:var(--acid)}
+.extraHead b{display:grid;place-items:center;width:34px;height:34px;border-radius:11px}
+.extraHead em{font:600 11px Inter,sans-serif;padding:5px 8px;border-radius:20px}
+.extraHead svg{transition:transform .2s}
+.extraHead[aria-expanded=true] svg{transform:rotate(180deg)}
+.extraEditor{border:none;border-top:1px solid var(--line);margin:0;padding:14px;min-width:0}
+.extraPrices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.extraPrices label,.extraAI label{font-size:13px;font-weight:700;min-width:0}
+.waBox .extraPrices input{font-size:15px;margin:5px 0;border-color:var(--line);background:var(--bg);color:var(--ink)}
+.waBox .extraSwitch{background:var(--bg);margin:14px 0;border:1px solid var(--line)}
+.extraSwitch i{width:42px;padding:3px;background:var(--mute);border-radius:30px;box-sizing:border-box}
+.extraSwitch i:before{content:"";display:block;background:white;width:18px;height:18px;border-radius:50%;transition:transform .2s}
+.extraSwitch[aria-checked=true] i{background:#098358}
+.extraSwitch[aria-checked=true] i:before{transform:translateX(18px)}
+.extraAI label,.waBox .extraTags button{display:flex;align-items:center;gap:6px}
+.extraTags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.waBox .extraTags button{margin:0;padding:8px 10px;max-width:100%;text-align:left;white-space:normal}
+.extraTags svg{flex:none}
+.extraEditor .waMain{white-space:normal;overflow-wrap:anywhere}
+.extraCard>p{padding:0 14px}
+@media(prefers-reduced-motion:no-preference){.extraEditor,.extraAI{animation:showExtra .2s ease-out}@keyframes showExtra{from{opacity:0;transform:translateY(-5px)}}}

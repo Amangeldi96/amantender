@@ -24,12 +24,16 @@ export function whatsapp(server,items){
   const dir=server.cloudOrigin?join(process.env.DATA_DIR||'/data','wa'):join(process.env.LOCALAPPDATA||homedir(),'AmanTenderWA')
   const file=join(dir,'settings.json')
   const helper=ai(dir)
-  let second=null,secondBusy=false,preview=null
+  let second=null,extra={},preview=null
+  const running=new Set()
+  const slots=[3,4,5]
+  const destination=n=>n===2?second:extra[n]
+  const occupied=(id,except)=>slots.some(n=>n!==except&&extra[n]?.to===id)
   let config={enabled:false,seen:[]}, client, code='',lastPair=0,qr='',status='idle',error='',sending=false
   const active=()=>!!server.cloudOrigin||server.httpServer?.address()?.port===4186
   function save(){
     mkdirSync(dir,{recursive:true})
-    writeFileSync(file+'.tmp',JSON.stringify({...config,second}))
+    writeFileSync(file+'.tmp',JSON.stringify({...config,second,extra}))
     renameSync(file+'.tmp',file)
   }
   let retries=0,retryTimer,watchdog,sequence=0
@@ -68,6 +72,9 @@ export function whatsapp(server,items){
       error=m.status==='pairing'?'WhatsApp сессиясы аяктады. Жаңы QR-код даярдалууда.':''
       if(status==='ready'){
         clearTimeout(watchdog);retries=0;c.sender=m.sender
+        for(const n of slots){
+          if(extra[n]&&extra[n].sender!==m.sender){delete extra[n];save()}
+        }
         if(second&&second.sender!==m.sender){second=null;preview=null;save()}
         if(config.sender!==m.sender&&config.enabled){config.enabled=false;save()}
       }else watch()
@@ -89,7 +96,8 @@ export function whatsapp(server,items){
     if(active()&&existsSync(file)){
       config=JSON.parse(readFileSync(file,'utf8'))
       second=config.second||null;delete config.second
-      if(config.enabled||second?.enabled)void connect()
+      extra=config.extra||{};delete config.extra
+      if(config.enabled||second?.enabled||slots.some(n=>extra[n]?.enabled))void connect()
     }
   })
   server.httpServer.once('close',()=>{clearTimeout(retryTimer);clearTimeout(watchdog);if(client?.connected)client.disconnect();client=null})
@@ -134,9 +142,29 @@ export function whatsapp(server,items){
     try{
       let body=''
       for await(const chunk of req){body+=chunk;if(body.length>10000)throw Error()}
-      const {action,phone,group,senderPhone,instruction,revision,materialsOnly}=JSON.parse(body)
+      const {action,phone,group,senderPhone,instruction,revision,materialsOnly,slot,min,max,all,filters}=JSON.parse(body)
+      if(action==='saveExtra'||action==='stopExtra'){
+        if(!slots.includes(slot)||status!=='ready')throw Error()
+        const previous=extra[slot]
+        if(action==='stopExtra'){
+          if(!previous||previous.to!==group)throw Error()
+          previous.enabled=false
+        }else{
+          const money=n=>Number.isFinite(n)&&n>=0&&n<=1e12
+          if(!group||!money(min)||!(max===null||money(max)&&max>=min)||typeof all!=='boolean'||!items().length)throw Error()
+          if(!all&&(!process.env.OPENAI_API_KEY||!Array.isArray(filters)||!filters.length||filters.length>12||
+            filters.some(t=>typeof t!=='string'||!t.trim()||t.length>200)))throw Error()
+          const session=client
+          const target=await recipient({group},request)
+          if(session!==client||status!=='ready'||previous!==extra[slot]||group===config.to||group===second?.to||occupied(group,slot))throw Error()
+          const choices=all?[]:[...new Set(filters.map(t=>t.trim()))]
+          const rule={min,max,all,filters:choices,criteria:all?'':'Только перечисленные товары. Достаточно одного подходящего пункта. Исключи смешанные закупки с посторонними товарами. Учитывай ограничения владельца: '+JSON.stringify(choices)}
+          extra[slot]={...target,sender:session.sender,enabled:true,rule,after:Date.now(),seen:items().map(i=>i.url)}
+        }
+        save()
+      }
       if(action==='planSecond'){
-        if(!process.env.OPENAI_API_KEY||status!=='ready'||!group||group===config.to)throw Error()
+        if(!process.env.OPENAI_API_KEY||status!=='ready'||!group||group===config.to||occupied(group))throw Error()
         const session=client
         const target=await recipient({group},request)
         const rule=await helper.second.plan(instruction)
@@ -150,7 +178,7 @@ export function whatsapp(server,items){
         const draft=preview
         if(!draft||!items().length||status!=='ready'||draft.sender!==client.sender||draft.revision!==revision||draft.to!==group||draft.instruction!==instruction)throw Error()
         const target=await recipient({group},request)
-        if(preview!==draft||status!=='ready'||client.sender!==draft.sender||target.to===config.to||target.groupName!==draft.groupName)throw Error()
+        if(preview!==draft||status!=='ready'||client.sender!==draft.sender||target.to===config.to||occupied(target.to)||target.groupName!==draft.groupName)throw Error()
         second={...draft,enabled:true,after:Date.now(),seen:items().map(i=>i.url)}
         preview=null;save()
       }
@@ -172,24 +200,29 @@ export function whatsapp(server,items){
         if(status!=='ready'||config.enabled||!items().length)throw Error()
         const session=client
         const target=await recipient({group,phone},request)
-        if(target.to===second?.to||client!==session||status!=='ready'||!target.to||target.to===client.sender||config.enabled)throw Error()
+        if(occupied(target.to)||target.to===second?.to||client!==session||status!=='ready'||!target.to||target.to===client.sender||config.enabled)throw Error()
         config={sender:client.sender,...target,enabled:true,after:Date.now(),seen:items().map(i=>i.url)}
         save();error=''
       }
       if(action==='logout'){
+        extra={}
         second=null;preview=null
         config={enabled:false,seen:[]};save()
         if(client)await request('logout')
         clearTimeout(watchdog);clearTimeout(retryTimer);client=null;status='idle';qr='';error=''
       }
-      res.end(JSON.stringify({second:second&&{enabled:second.enabled,name:second.groupName,group:second.to,instruction:second.instruction,rule:second.rule,last:second.last,error:second.error},primary:config.to,hasAI:!!process.env.OPENAI_API_KEY,status,qr,code:status==='code'?code:undefined,error,enabled:config.enabled,phone:config.phone,groupName:config.groupName,last:config.last}))
+      const additional=Object.fromEntries(slots.filter(n=>extra[n]).map(n=>{
+        const {enabled,groupName:name,to:group,rule,last,error}=extra[n]
+        return [n,{enabled,name,group,rule,last,error}]
+      }))
+      res.end(JSON.stringify({additional,second:second&&{enabled:second.enabled,name:second.groupName,group:second.to,instruction:second.instruction,rule:second.rule,last:second.last,error:second.error},primary:config.to,hasAI:!!process.env.OPENAI_API_KEY,status,qr,code:status==='code'?code:undefined,error,enabled:config.enabled,phone:config.phone,groupName:config.groupName,last:config.last}))
     }catch{res.statusCode=400;res.end('{}')}
   })
-  async function notifySecond(){
-    const current=second
-    const valid=()=>current===second&&current?.enabled&&status==='ready'&&client?.sender===current.sender
-    if(!active()||secondBusy||!valid())return
-    secondBusy=true
+  async function notifyGroup(slot){
+    const current=destination(slot)
+    const valid=()=>current===destination(slot)&&current?.enabled&&status==='ready'&&client?.sender===current.sender
+    if(!active()||running.has(slot)||!valid())return
+    running.add(slot)
     try{
       const seen=new Set(current.seen)
       for(const i of items().slice().reverse()){
@@ -198,7 +231,7 @@ export function whatsapp(server,items){
         const [date,time]=i.published.split(' ')
         if(Date.parse(date.split('.').reverse().join('-')+'T'+time+':00+06:00')<current.after-60000)continue
         let send
-        try{send=await helper.second.decide(i,current.rule)}
+        try{send=current.rule.all===true||await helper.second.decide(i,current.rule)}
         catch{
           current.error='AI жооп берген жок. Кийинки жаңыртууда кайра текшерилет.'
           save();break
@@ -206,7 +239,7 @@ export function whatsapp(server,items){
         if(!valid())break
         current.error='';seen.add(i.url);current.seen.push(i.url);save()
         if(!send)continue
-        await request('send',current.to,groupMessage(i,current.rule),{linkPreview:false,sendSeen:false})
+        await request('send',current.to,slot===2?groupMessage(i,current.rule):message(i,helper.watched(i)),{linkPreview:false,sendSeen:false})
         current.last=i.number;save()
         await new Promise(resolve=>setTimeout(resolve,2000))
         if(!current.rule.files||!valid())continue
@@ -217,11 +250,11 @@ export function whatsapp(server,items){
           }
         }catch{current.error='Документ жөнөтүлгөн жок · №'+i.number;save()}
       }
-    }catch{current.enabled=false;current.error='Экинчи топко жөнөтүү токтоду. WhatsApp байланышын текшериңиз.';save()}
-    finally{secondBusy=false}
+    }catch{current.enabled=false;current.error=slot+'-топко жөнөтүү токтоду. WhatsApp байланышын текшериңиз.';save()}
+    finally{running.delete(slot)}
   }
   return async function notify(){
-    void notifySecond()
+    for(const slot of [2,...slots])void notifyGroup(slot)
     if(!active()||sending||status!=='ready'||!config.enabled)return
     sending=true
     const current=config

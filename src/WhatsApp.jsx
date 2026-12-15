@@ -1,4 +1,5 @@
 import GroupPicker from './GroupPicker'
+import ExtraGroups from './ExtraGroups'
 import SecondGroup from './SecondGroup'
 import React,{useState,useRef,useEffect} from 'react'
 import {MessageCircle,X,Users,User} from 'lucide-react'
@@ -23,7 +24,7 @@ export default function WhatsApp(){
       if(r.status===429){warn('Бир мүнөттөн кийин кайра аракет кылыңыз.');return}
       if(!r.ok)throw Error()
       const data=await r.json()
-      if(action==='groups'){list(data.groups.filter(g=>g.id!==state.second?.group));pick('');return}
+      if(action==='groups'){list(data.groups.filter(g=>g.id!==state.second?.group&&!Object.values(state.additional||{}).some(x=>x.group===g.id)));pick('');return}
       if(data.status!=='ready'||data.enabled){list(null);pick('')}
       set(data)
       warn(old=>old.startsWith('Сервер')?'':old)
@@ -93,7 +94,7 @@ export default function WhatsApp(){
         <button className="waMain" disabled={busy||(mode==='group'&&!group)}>Билдирүүлөрдү иштетүү</button>      </form>}
       {state.enabled&&<><p>Алуучу · {state.groupName||'+'+state.phone}</p><button onClick={()=>call('stop')}>Жөнөтүүнү токтотуу</button></>}
       {state.last&&<p>Акыркы билдирүү №{state.last}</p>}
-      {state.status==='ready'&&<SecondGroup state={state} refresh={set}/>}
+      {state.status==='ready'&&<><SecondGroup state={state} refresh={set}/><ExtraGroups state={state} refresh={set}/></>}
       {state.status==='ready'&&<button className="waGhost" onClick={()=>call('logout')}>Аккаунттан чыгуу</button>}
       <p role="alert">{error||state.error}</p>
       <small>Расмий эмес байланыш. WhatsApp аккаунтту чектеши мүмкүн. Сервер иштеп турушу керек.</small>

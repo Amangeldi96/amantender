@@ -29,7 +29,7 @@ export default function SecondGroup({state,refresh}){
       if(!res.ok)throw Error()
       const data=await res.json()
       if(action==='groups'){
-        const options=data.groups.filter(g=>g.id!==state.primary)
+        const options=data.groups.filter(g=>g.id!==state.primary&&!Object.values(state.additional||{}).some(x=>x.group===g.id))
         setGroups(options);setEdit(true);setPreview(null)
         if(!options.length)warn('Башка жеткиликтүү топ табылган жок.')
       }else if(action==='planSecond')setPreview(data)
