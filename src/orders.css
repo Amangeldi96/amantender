@@ -170,7 +170,7 @@
 .lotReveal>div{min-height:0;overflow:hidden}
 [aria-expanded=true]+.lotReveal{grid-template-rows:1fr;opacity:1}
 .detail a svg:last-child,.go svg{transition:transform .25s ease;vertical-align:middle}
-.detail a:is(:hover,:focus-visible) svg:last-child,.orderRow:hover .go svg{transform:translate(2px,-2px)}
+.detail a:is(:hover,:focus-visible) svg:last-child{transform:translate(2px,-2px)}
 @media(prefers-reduced-motion:reduce){.lotPanel *,.detail a svg:last-child,.go,.go svg{transition:none!important}}
 .waBox{width:min(440px,94vw);box-sizing:border-box;padding:26px;color:white;background:#13161b;border:1px solid #383f49;border-radius:22px;font:15px/1.5 Inter,sans-serif}
 .waBox::backdrop{background:#000b}
