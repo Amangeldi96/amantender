@@ -134,12 +134,13 @@ export function whatsapp(server,items){
     try{
       let body=''
       for await(const chunk of req){body+=chunk;if(body.length>10000)throw Error()}
-      const {action,phone,group,senderPhone,instruction,revision}=JSON.parse(body)
+      const {action,phone,group,senderPhone,instruction,revision,materialsOnly}=JSON.parse(body)
       if(action==='planSecond'){
         if(!process.env.OPENAI_API_KEY||status!=='ready'||!group||group===config.to)throw Error()
         const session=client
         const target=await recipient({group},request)
         const rule=await helper.second.plan(instruction)
+        rule.materialsOnly=materialsOnly===true
         if(session!==client||status!=='ready')throw Error()
         const example=items().find(i=>eligible(i,rule))||items().find(i=>eligible(i,{min:0,max:null}))
         preview={revision:crypto.randomUUID(),sender:session.sender,...target,rule,instruction}

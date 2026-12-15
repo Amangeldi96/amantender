@@ -5,13 +5,14 @@ import {labels} from '../second-group.mjs'
 function Rule({rule}){
   return <div className="ruleSummary">
     <strong>{rule.min.toLocaleString('ru-RU')} – {rule.max==null?'∞':rule.max.toLocaleString('ru-RU')} сом</strong>
-    <p>{rule.criteria}</p>
+    {rule.materialsOnly&&<p><b>Курулуш материалдары гана · аралаш лоттор өтпөйт</b></p>}<p>{rule.criteria}</p>
     <small>{rule.fields.map(k=>labels[k]).join(' · ')}</small>
     <p>{rule.language==='ky'?'Кыргызча':'Орусча'} · {rule.files?'3 документке чейин':'Текст гана'}</p>
   </div>
 }
 export default function SecondGroup({state,refresh}){
   const saved=state.second
+  const [strict,setStrict]=useState(!!saved?.rule?.materialsOnly)
   const [edit,setEdit]=useState(false)
   const [groups,setGroups]=useState([])
   const [group,pick]=useState(saved?.group||'')
@@ -24,7 +25,7 @@ export default function SecondGroup({state,refresh}){
     setBusy(true);warn('')
     try{
       const res=await fetch('/api/wa',{method:'POST',headers:{'X-Tender':'1','Content-Type':'application/json'},
-        body:JSON.stringify({action,group,instruction,revision:preview?.revision})})
+        body:JSON.stringify({action,group,instruction,materialsOnly:strict,revision:preview?.revision})})
       if(!res.ok)throw Error()
       const data=await res.json()
       if(action==='groups'){
@@ -48,6 +49,7 @@ export default function SecondGroup({state,refresh}){
     <fieldset disabled={busy}>
       {groups.length>0&&<GroupPicker groups={groups} group={group} label="Экинчи топ" pick={id=>{pick(id);setPreview(null)}}/>}
       {selected&&<>
+        <label className="materialsOnly"><input type="checkbox" checked={strict} onChange={e=>{setStrict(e.target.checked);setPreview(null)}}/>Курулуш материалдары гана</label>
         <label>AI бул топко эмнени, канча сомдон жана кандай жөнөтсүн?
           <textarea rows={6} maxLength={1500} value={instruction} onChange={e=>{write(e.target.value);setPreview(null)}}
             placeholder="500 миңден 2 млн сомго чейин ноутбук жана принтер гана. Картридждерди жөнөтпө. Кыргызча аталышын, суммасын, мөөнөтүн жана шилтемесин жаз. Техникалык документтерди кош."/>

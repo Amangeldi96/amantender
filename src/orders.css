@@ -276,3 +276,4 @@
 @media(prefers-reduced-motion:no-preference){
   .brand .mark{transition:transform .32s cubic-bezier(.2,.8,.25,1)}
 }
+.waBox .materialsOnly{display:flex;align-items:center;gap:10px;font-weight:700;margin:14px 0}.waBox .materialsOnly input{width:20px;height:20px;margin:0;accent-color:#098358}

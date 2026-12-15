@@ -61,6 +61,12 @@ export function ai(dir){
     for(const c of config.exclude){const re=keywords[c];if(re&&re.test(text))return c}
     return ''
   }
+  async function lotNames(item){
+    try{
+      const data=await details(item)
+      return data.blocks.filter(b=>b.cells&&(b.lot!=null||/L\d{3}-\d+/i.test(b.cells[0]))).map(b=>b.cells[1]||'')
+    }catch{return []}
+  }
   async function describe(item){
     let text=''
     try{
@@ -154,6 +160,6 @@ export function ai(dir){
     save()
     return view()
   }
-  return {second:secondAI(ask,describe),watched,decide,pickFiles,update,view,range:()=>({min:config.minAmount,max:config.maxAmount})}
+  return {second:secondAI(ask,describe,lotNames),watched,decide,pickFiles,update,view,range:()=>({min:config.minAmount,max:config.maxAmount})}
 }
 
