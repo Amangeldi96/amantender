@@ -1,3 +1,4 @@
+import AmountFilter from './AmountFilter'
 import WhatsApp from './WhatsApp'
 import AI from './AI'
 import React,{useState,useEffect} from 'react'
@@ -13,7 +14,7 @@ function when(s){
   return m?Date.parse(m[3]+'-'+m[2]+'-'+m[1]+'T'+m[4]+':00+06:00'):NaN
 }
 function money(s){
-  const n=parseFloat(String(s||'').replace(/[\s\u00a0]/g,'').replace(',','.'))
+  const n=parseFloat(String(s||'').replace(/[\s\u00a0]/g,'').replace(/,(?=\d{3}(?:,|\.|$))/g,'').replace(',','.'))
   return isFinite(n)?n:0
 }
 function short(n){
@@ -38,6 +39,17 @@ export default function Orders(){
   const [query,setQuery]=useState('')
   const [period,setPeriod]=useState('today')
   const [limit,setLimit]=useState(40)
+  const [minimum,setMinimum]=useState(()=>{
+    try{
+      const value=Number(localStorage.getItem('aman-minimum'))
+      return Number.isSafeInteger(value)&&value>0?value:0
+    }catch{return 0}
+  })
+  function applyMinimum(value){
+    setMinimum(value)
+    setLimit(40)
+    try{localStorage.setItem('aman-minimum',String(value))}catch{}
+  }
   const seen=React.useRef(null)
   const [fresh,setFresh]=useState({})
   useEffect(()=>{
@@ -79,7 +91,7 @@ export default function Orders(){
     return ()=>{closed=true;clearTimeout(timer)}
   },[])
   const today=new Date().toLocaleDateString('ru-RU',zone)
-  const items=(data?.items||[]).filter(i=>(period==='all'||i.published.startsWith(today))&&
+  const items=(data?.items||[]).filter(i=>money(i.amount)>=minimum&&(period==='all'||i.published.startsWith(today))&&
     [i.title,i.buyer,i.number].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const rows=items.filter(i=>!host||i.host===host)
   const total=rows.reduce((s,i)=>s+money(i.amount),0)
@@ -97,7 +109,13 @@ export default function Orders(){
     {selected&&<Detail item={selected} close={()=>select(null)}/>}
     <div className="orderWrap">
       <div className="orderLine">
-        <strong className="brand"><span className="mark">A</span>AMAN<em>TENDER</em></strong>
+        <a className="brand" href="/" aria-label="Aman Tender — Башкы бет" onClick={e=>{
+          if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+          e.preventDefault()
+          setHost('');setQuery('');setPeriod('today');setLimit(40)
+          window.history.replaceState(null,'','/')
+          e.currentTarget.closest('.orders').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+        }}><span className="mark" aria-hidden="true">A</span>AMAN<em>TENDER</em></a>
         <div className="lineRight">
           <button className="themeSwitch" type="button" aria-label={modeLabel} title={modeLabel} onClick={toggleTheme}>
             {day?<Moon size={18}/>:<Sun size={18}/>}<span>{modeLabel}</span>
@@ -118,6 +136,7 @@ export default function Orders(){
       </div>
       <div className="orderTools">
         <label><Search size={20}/><input type="search" placeholder="Аталышы, мекеме же тендердин номери…" value={query} onChange={e=>{setQuery(e.target.value);setLimit(40)}}/></label>
+        <AmountFilter minimum={minimum} onChange={applyMinimum}/>
         <div className="seg" role="group" aria-label="Мезгил">
           {[['today','Бүгүн'],['all','Баары сакталган']].map(([v,t])=><button key={v} aria-pressed={period===v} onClick={()=>{setPeriod(v);setLimit(40)}}>{t}</button>)}
         </div>

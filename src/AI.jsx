@@ -3,7 +3,7 @@ import {Sparkles,X,Plus,Building2,Ban,Star,Send,RotateCcw,Wallet} from 'lucide-r
 export default function AI(){
   const local=document.documentElement.dataset.cloud==='true'||location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
   const dialog=useRef(null)
-  const [open,show]=useState(location.hash==='#ai')
+  const [open,show]=useState(false)
   const [state,set]=useState(null)
   const [org,setOrg]=useState('')
   const [cat,setCat]=useState('')

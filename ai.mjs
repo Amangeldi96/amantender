@@ -1,3 +1,4 @@
+import {secondAI} from './second-group.mjs'
 import {details} from './details.mjs'
 import {readFileSync,writeFileSync,renameSync,mkdirSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
@@ -153,5 +154,6 @@ export function ai(dir){
     save()
     return view()
   }
-  return {watched,decide,pickFiles,update,view,range:()=>({min:config.minAmount,max:config.maxAmount})}
+  return {second:secondAI(ask,describe),watched,decide,pickFiles,update,view,range:()=>({min:config.minAmount,max:config.maxAmount})}
 }
+

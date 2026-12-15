@@ -1,3 +1,4 @@
+import {groupMessage} from './second-group.mjs'
 import {recipient} from './groups.mjs'
 import {ai} from './ai.mjs'
 import {constructionFiles} from './docs.mjs'
@@ -6,24 +7,29 @@ import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs'
 
-export function eligible(i,{min,max}){
+function normalizedAmount(i){
   const amount=i.amount.replace(/[\s\u00a0]/g,'').replace(/,(?=\d{3}(?:,|\.|$))/g,'').replace(',','.')
+  return amount
+}
+export function eligible(i,{min,max}){
+  const amount=normalizedAmount(i)
   return /^(товары|goods|товарлар)$/iu.test(i.type.trim()) && /^\d+(\.\d+)?$/.test(amount) && Number(amount)>=min && (max===null||Number(amount)<=max)
 }
 // WhatsApp bold is *text*; asterisks inside the text itself ("20*40 мм") would break it.
 const bold=s=>'*'+String(s).replace(/(?<=\d)\s*\*\s*(?=\d)/g,'×').replace(/\*/g,'').replace(/\s+/g,' ').trim()+'*'
 export function message(i,watched){
-  return [bold((watched?'⭐ ':'')+'№ '+i.number),i.buyer,bold(i.title),'Мөөнөтү: '+i.deadline,i.url].join('\n')
+  return [bold((watched?'⭐ ':'')+'№ '+i.number),i.buyer,bold(i.title),bold('Суммасы: '+Number(normalizedAmount(i)).toLocaleString('ru-RU',{maximumFractionDigits:2})+' сом'),'Мөөнөтү: '+i.deadline,i.url].join('\n')
 }
 export function whatsapp(server,items){
   const dir=server.cloudOrigin?join(process.env.DATA_DIR||'/data','wa'):join(process.env.LOCALAPPDATA||homedir(),'AmanTenderWA')
   const file=join(dir,'settings.json')
   const helper=ai(dir)
+  let second=null,secondBusy=false,preview=null
   let config={enabled:false,seen:[]}, client, code='',lastPair=0,qr='',status='idle',error='',sending=false
   const active=()=>!!server.cloudOrigin||server.httpServer?.address()?.port===4186
   function save(){
     mkdirSync(dir,{recursive:true})
-    writeFileSync(file+'.tmp',JSON.stringify(config))
+    writeFileSync(file+'.tmp',JSON.stringify({...config,second}))
     renameSync(file+'.tmp',file)
   }
   let retries=0,retryTimer,watchdog,sequence=0
@@ -62,6 +68,7 @@ export function whatsapp(server,items){
       error=m.status==='pairing'?'WhatsApp сессиясы аяктады. Жаңы QR-код даярдалууда.':''
       if(status==='ready'){
         clearTimeout(watchdog);retries=0;c.sender=m.sender
+        if(second&&second.sender!==m.sender){second=null;preview=null;save()}
         if(config.sender!==m.sender&&config.enabled){config.enabled=false;save()}
       }else watch()
     })
@@ -81,7 +88,8 @@ export function whatsapp(server,items){
   server.httpServer.once('listening',()=>{
     if(active()&&existsSync(file)){
       config=JSON.parse(readFileSync(file,'utf8'))
-      if(config.enabled)void connect()
+      second=config.second||null;delete config.second
+      if(config.enabled||second?.enabled)void connect()
     }
   })
   server.httpServer.once('close',()=>{clearTimeout(retryTimer);clearTimeout(watchdog);if(client?.connected)client.disconnect();client=null})
@@ -125,8 +133,27 @@ export function whatsapp(server,items){
     }
     try{
       let body=''
-      for await(const chunk of req){body+=chunk;if(body.length>256)throw Error()}
-      const {action,phone,group,senderPhone}=JSON.parse(body)
+      for await(const chunk of req){body+=chunk;if(body.length>10000)throw Error()}
+      const {action,phone,group,senderPhone,instruction,revision}=JSON.parse(body)
+      if(action==='planSecond'){
+        if(!process.env.OPENAI_API_KEY||status!=='ready'||!group||group===config.to)throw Error()
+        const session=client
+        const target=await recipient({group},request)
+        const rule=await helper.second.plan(instruction)
+        if(session!==client||status!=='ready')throw Error()
+        const example=items().find(i=>eligible(i,rule))||items().find(i=>eligible(i,{min:0,max:null}))
+        preview={revision:crypto.randomUUID(),sender:session.sender,...target,rule,instruction}
+        return res.end(JSON.stringify({revision:preview.revision,rule,sample:example?groupMessage(example,rule):''}))
+      }
+      if(action==='enableSecond'){
+        const draft=preview
+        if(!draft||!items().length||status!=='ready'||draft.sender!==client.sender||draft.revision!==revision||draft.to!==group||draft.instruction!==instruction)throw Error()
+        const target=await recipient({group},request)
+        if(preview!==draft||status!=='ready'||client.sender!==draft.sender||target.to===config.to||target.groupName!==draft.groupName)throw Error()
+        second={...draft,enabled:true,after:Date.now(),seen:items().map(i=>i.url)}
+        preview=null;save()
+      }
+      if(action==='stopSecond'&&second){second.enabled=false;save()}
       if(action==='pair'){
         if(status!=='qr'||typeof senderPhone!=='string'||!/^[1-9]\d{7,14}$/.test(senderPhone))throw Error()
         if(Date.now()-lastPair<60000){res.statusCode=429;return res.end('{}')}
@@ -144,19 +171,56 @@ export function whatsapp(server,items){
         if(status!=='ready'||config.enabled||!items().length)throw Error()
         const session=client
         const target=await recipient({group,phone},request)
-        if(client!==session||status!=='ready'||!target.to||target.to===client.sender||config.enabled)throw Error()
+        if(target.to===second?.to||client!==session||status!=='ready'||!target.to||target.to===client.sender||config.enabled)throw Error()
         config={sender:client.sender,...target,enabled:true,after:Date.now(),seen:items().map(i=>i.url)}
         save();error=''
       }
       if(action==='logout'){
+        second=null;preview=null
         config={enabled:false,seen:[]};save()
         if(client)await request('logout')
         clearTimeout(watchdog);clearTimeout(retryTimer);client=null;status='idle';qr='';error=''
       }
-      res.end(JSON.stringify({status,qr,code:status==='code'?code:undefined,error,enabled:config.enabled,phone:config.phone,groupName:config.groupName,last:config.last}))
+      res.end(JSON.stringify({second:second&&{enabled:second.enabled,name:second.groupName,group:second.to,instruction:second.instruction,rule:second.rule,last:second.last,error:second.error},primary:config.to,hasAI:!!process.env.OPENAI_API_KEY,status,qr,code:status==='code'?code:undefined,error,enabled:config.enabled,phone:config.phone,groupName:config.groupName,last:config.last}))
     }catch{res.statusCode=400;res.end('{}')}
   })
+  async function notifySecond(){
+    const current=second
+    const valid=()=>current===second&&current?.enabled&&status==='ready'&&client?.sender===current.sender
+    if(!active()||secondBusy||!valid())return
+    secondBusy=true
+    try{
+      const seen=new Set(current.seen)
+      for(const i of items().slice().reverse()){
+        if(!valid())break
+        if(seen.has(i.url)||!eligible(i,current.rule))continue
+        const [date,time]=i.published.split(' ')
+        if(Date.parse(date.split('.').reverse().join('-')+'T'+time+':00+06:00')<current.after-60000)continue
+        let send
+        try{send=await helper.second.decide(i,current.rule)}
+        catch{
+          current.error='AI жооп берген жок. Кийинки жаңыртууда кайра текшерилет.'
+          save();break
+        }
+        if(!valid())break
+        current.error='';seen.add(i.url);current.seen.push(i.url);save()
+        if(!send)continue
+        await request('send',current.to,groupMessage(i,current.rule),{linkPreview:false,sendSeen:false})
+        current.last=i.number;save()
+        await new Promise(resolve=>setTimeout(resolve,2000))
+        if(!current.rule.files||!valid())continue
+        try{
+          for await(const file of constructionFiles(i,(item,files)=>helper.second.pick(item,files,current.rule))){
+            if(!valid())break
+            await request('sendFile',current.to,{name:file.name,type:file.type,data:file.data})
+          }
+        }catch{current.error='Документ жөнөтүлгөн жок · №'+i.number;save()}
+      }
+    }catch{current.enabled=false;current.error='Экинчи топко жөнөтүү токтоду. WhatsApp байланышын текшериңиз.';save()}
+    finally{secondBusy=false}
+  }
   return async function notify(){
+    void notifySecond()
     if(!active()||sending||status!=='ready'||!config.enabled)return
     sending=true
     const current=config
@@ -192,6 +256,8 @@ export function whatsapp(server,items){
     finally{sending=false}
   }
 }
+
+
 
 
 

@@ -248,3 +248,31 @@
 .waBox .aiRange button{margin:0;border-radius:14px;padding:13px 16px;font-size:14px}
 .waBox .aiHint{margin:6px 0 0;font-size:13px;color:#a9aeb7}
 @media(max-width:480px){.aiRange{grid-template-columns:1fr 1fr}.waBox .aiRange button{grid-column:1/-1}}
+.orders .amountTrigger{display:flex;align-items:center;justify-content:center;gap:9px;border-radius:16px;min-height:48px}
+.amountTrigger svg{color:var(--acid)}
+.orders .amountTrigger[data-active=true],.amountDialog .sumChoices button[aria-pressed=true]{border-color:var(--acid);color:var(--acid);background:color-mix(in srgb,var(--acid) 9%,var(--card))}
+.amountDialog{box-sizing:border-box;width:min(410px,94vw);padding:0;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 20px 72px #0003}
+.amountDialog::backdrop{background:#0b121999;backdrop-filter:blur(5px)}
+.amountDialog form{padding:22px}
+.amountDialog header,.amountDialog footer,.sumField{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.amountDialog h2{font:800 19px Montserrat,sans-serif;margin:0}
+.amountDialog header button{border-radius:50%;padding:8px;display:grid}
+.orderTools .amountDialog label{display:block;padding:0;border:0;margin:20px 0 8px;color:var(--mute)}
+.sumField{border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);color:var(--mute)}
+.sumField:focus-within{border-color:var(--acid)}
+.amountDialog .sumField input{font-size:22px}
+.sumChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 22px}
+.amountDialog footer button{flex:1;padding:13px 6px}
+.amountDialog button[type=submit]{background:var(--acid);color:var(--bg);border-color:var(--acid)}
+.secondGroup{margin:20px 0;padding-top:8px;border-top:1px solid var(--line)}
+.secondGroup h3{color:var(--acid)}
+.secondGroup fieldset{min-width:0;padding:0;border:0;margin:12px 0}
+.secondGroup textarea,.secondGroup pre,.ruleSummary{box-sizing:border-box;width:100%;margin:12px 0;padding:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
+.secondGroup textarea:focus{outline:2px solid var(--acid)}
+.secondGroup .waMain{white-space:normal;overflow-wrap:anywhere;height:auto}
+
+.brand:is(:hover,:focus-visible) .mark{transform:rotate(0deg)}
+.brand:focus-visible{outline:2px solid var(--acid);outline-offset:6px;border-radius:6px}
+@media(prefers-reduced-motion:no-preference){
+  .brand .mark{transition:transform .32s cubic-bezier(.2,.8,.25,1)}
+}
