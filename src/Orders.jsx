@@ -1,8 +1,9 @@
 import WhatsApp from './WhatsApp'
 import AI from './AI'
 import React,{useState,useEffect} from 'react'
-import {ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,Building2,CalendarClock,Wallet,ExternalLink} from 'lucide-react'
+import {Sun,Moon,ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,Building2,CalendarClock,Wallet,ExternalLink} from 'lucide-react'
 import './orders.css'
+import './theme.css'
 
 const hosts=['zakupki.gov.kg','zakupki.okmot.kg']
 const zone={timeZone:'Asia/Bishkek'}
@@ -84,12 +85,24 @@ export default function Orders(){
   const total=rows.reduce((s,i)=>s+money(i.amount),0)
   const hot=rows.filter(i=>{const l=left(i.deadline).level;return l==='hot'||l==='warm'}).length
   const live=data&&!data.busy&&!error
-  return <div className="orders">
+  const [day,setDay]=useState(()=>{
+    try{return localStorage.getItem('aman-theme')==='day'}catch{return false}
+  })
+  function toggleTheme(){
+    setDay(!day)
+    try{localStorage.setItem('aman-theme',day?'night':'day')}catch{}
+  }
+  const modeLabel=day?'Түнкү режим':'Күндүзгү режим'
+  return <div className="orders" data-theme={day?'day':'night'}>
     {selected&&<Detail item={selected} close={()=>select(null)}/>}
     <div className="orderWrap">
       <div className="orderLine">
         <strong className="brand"><span className="mark">A</span>AMAN<em>TENDER</em></strong>
-        <div className="lineRight"><AI/><WhatsApp/>
+        <div className="lineRight">
+          <button className="themeSwitch" type="button" aria-label={modeLabel} title={modeLabel} onClick={toggleTheme}>
+            {day?<Moon size={18}/>:<Sun size={18}/>}<span>{modeLabel}</span>
+          </button>
+          <AI/><WhatsApp/>
         <span className={'pulse'+(live?' on':'')}><Radio size={15}/>{error?'Байланыш жок':live?'LIVE · ар мүнөт':'Текшерилүүдө'}</span>
         </div>
       </div>
@@ -218,6 +231,7 @@ function Lot({host,number,index,cells}){
     </div></div>
   </article>
 }
+
 
 
 

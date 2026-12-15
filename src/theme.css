@@ -1,0 +1,41 @@
+.orders .themeSwitch{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;padding:9px 14px;font-size:13px}
+.themeSwitch svg{color:#ffcf63}
+.themeSwitch:focus-visible{outline:3px solid var(--acid);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  .themeSwitch svg{animation:turnIn .32s ease-out}
+  @keyframes turnIn{from{opacity:.3;transform:rotate(-55deg) scale(.75)}}
+}
+@media(max-width:720px){
+  .orders .themeSwitch{width:42px;height:42px;padding:0}
+  .themeSwitch span{display:none}
+}
+.orders[data-theme=day]{
+  color-scheme:light;
+  --bg:#f4f7f6;--card:#fff;--line:#d4dedb;--ink:#172724;--mute:#526662;
+  --acid:#09684e;--hot:#ba1b3b;--warm:#934500;
+  background:radial-gradient(ellipse at 75% 0,#e0f2df,transparent 50%),var(--bg)
+}
+[data-theme=day] ::selection{background:#c5f277;color:#132315}
+[data-theme=day] .themeSwitch svg{color:#334574}
+[data-theme=day] :is(.pulse,.regions span,.detail,.waBox,.waPicker,.waBox input,.waBox select,.waBox .aiAdd input,.waBox .aiRange input,.waBox .waFind input,.docs a,.detail section,.detail .field,.bigs>div,.lotPanel,.lotPanel dl,.aiItem,.waBox .aiLog a){
+  background:white;color:var(--ink);border-color:var(--line)
+}
+[data-theme=day] :is(.stats,.orderRow,.detail,.waBox){box-shadow:0 4px 18px #14352309}
+[data-theme=day] :is(.mark,.regions span:first-child,.seg button[aria-pressed=true],.orderTabs button[aria-pressed=true],.orderRow:hover .go,.more,.toast,.orderRow .main small b,.dHost b,.detail header a.portal,.waBox .waSeg button[aria-pressed=true],.waList button.on .waAva,.lotPanel button[aria-expanded=true] .lotArrow){background:var(--acid);color:white;border-color:var(--acid)}
+[data-theme=day] .orderTabs button i{background:#eef3f1}
+[data-theme=day] .orderTabs button[aria-pressed=true] i{background:white;color:var(--acid)}
+[data-theme=day] .orderRow:hover{background:#f7fffb;border-color:#6aa894}
+[data-theme=day] :is(.pulse.on,.due.cool,.aiStatus.ok,.orderRow.fresh,.waBox .waList button.on,.waCode,.lotArrow,.waAva){background:#e4f6eb;border-color:#afdac5;color:var(--acid)}
+[data-theme=day] .detail::backdrop,[data-theme=day] .waBox::backdrop{background:#10252280}
+[data-theme=day] .detail header{background:#fffffff5;border-color:var(--line)}
+[data-theme=day] .dHero{background:#f4faf5;border-color:var(--line)}
+[data-theme=day] :is(.dHost,.dHero p,.bigs small,.bigs strong em,.detail .field small,.none,.detail .state,.waBox small,.waBox>p,.waLabel,.waBox .waName small,.waEmpty,.aiRange label,.waBox .aiHint,.lotPanel dt){color:var(--mute)}
+[data-theme=day] :is(.detail .field span,.openBig,.lotPanel p,.waBox .waList button,.waBox .waSeg button){color:var(--ink)}
+[data-theme=day] :is(.detail h3,.docs a svg,.dHero p svg,.detail section div:first-child,.detail a.waShare,.waGuide strong,.waFind svg,.waBox .waList button svg,.aiBox h2,.waBox .aiLog a b,.bigs .due.cool strong,.lotPanel a,.openBig:hover){color:var(--acid)}
+[data-theme=day] :is(.detail header button,.waBox .waClose,.waBox .waGhost,.waBox .aiItem button,.waMethods button[aria-pressed=false],.waSeg,.lotPanel>button:first-child,.waBox .waList button:hover){background:#eef3f1;color:var(--ink);border-color:var(--line)}
+[data-theme=day] .detail header button:hover{background:var(--hot);color:white}
+[data-theme=day] :is(.bigs .due.hot strong,.waBox [role=alert],.aiChips span,.waBox .aiChips button,.waBox .aiLog a.skip b){color:var(--hot)}
+[data-theme=day] :is(.bigs .due.warm strong,.aiStatus:not(.ok),.detail [role=alert]){color:var(--warm)}
+[data-theme=day] .waBox .waSeg button[aria-pressed=true]{color:white}
+[data-theme=day] .lotPanel>button:first-child:hover{background:#e1f3eb}
+[data-theme=day] .waBox::backdrop{backdrop-filter:blur(4px)}
