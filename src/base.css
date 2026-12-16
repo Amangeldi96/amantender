@@ -1,0 +1,9 @@
+.baseDlg{box-sizing:border-box;width:min(660px,95vw);max-height:92dvh;border:1px solid var(--line);border-radius:24px;padding:clamp(16px,4vw,32px);background:var(--card);color:var(--ink);scrollbar-width:none}
+.baseDlg::backdrop{background:#06151db3;backdrop-filter:blur(5px)}
+.baseDlg form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:16px}
+.baseDlg label,.baseDlg p,.baseDlg small{font:500 13px/1.55 Inter,sans-serif;color:var(--mute)}
+.baseDlg input,.baseDlg select{display:block;width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);padding:13px;border:1px solid var(--line);border-radius:12px;margin-top:5px;font-size:15px}
+.baseDlg :is(p,button,label:has(select),label:first-child,label:has(select)+label){grid-column:1/-1}
+.baseDlg button{background:var(--acid);color:#09251d;border:0;border-radius:14px;font-weight:bold;padding:14px;cursor:pointer}
+.baseDlg>button{float:right;background:var(--bg);color:var(--ink);padding:9px}
+@media(max-width:540px){.baseDlg form{grid-template-columns:minmax(0,1fr)}}

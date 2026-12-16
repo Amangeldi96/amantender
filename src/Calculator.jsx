@@ -112,7 +112,7 @@ function Listing({offer}){
   return <div className="listing">
     {offer.image&&<a href={offer.url} target="_blank" rel="noreferrer"><img src={offer.image} alt={offer.title}/></a>}
     <div>
-      <small>{offer.local?'Кыргызстан':offer.country+' · Чет өлкө'} · {offer.exact?'Талапка ылайык':'Окшош товар'} · Текшерилди {new Date(offer.checked).toLocaleDateString('ru-RU')}</small>
+      <small>{offer.local?'Кыргызстан':offer.country+' · Кыргызстанда талапка ылайык баа табылган жок'} · {offer.exact?'Талапка ылайык':'Окшош товар'} · Текшерилди {new Date(offer.checked).toLocaleDateString('ru-RU')}</small>
       <a href={offer.url} target="_blank" rel="noreferrer">{offer.title} <ArrowUpRight size={15}/></a>
       <strong>{offer.price>0?fmt(offer.price)+' '+(offer.currency==='KGS'?'сом':offer.currency)+' / '+offer.unit:'Баасы жарыяланган эмес · Сатуучудан тактаңыз'}</strong>
       {offer.price>0&&<small>Болжолдуу баа · Сатуучудан тактаңыз</small>}

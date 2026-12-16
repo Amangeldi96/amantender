@@ -1,3 +1,4 @@
+import TenderBase from './TenderBase'
 import AmountFilter from './AmountFilter'
 import Calculator from './Calculator'
 import WhatsApp from './WhatsApp'
@@ -8,7 +9,7 @@ import {Sun,Moon,ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,B
 import './orders.css'
 import './theme.css'
 import './sidebar.css'
-import {Database,Menu,LayoutGrid,Copy,Check} from 'lucide-react'
+import {Menu,LayoutGrid,Copy,Check} from 'lucide-react'
 
 const hosts=['zakupki.gov.kg','zakupki.okmot.kg']
 const zone={timeZone:'Asia/Bishkek'}
@@ -144,7 +145,7 @@ export default function Orders(){
         <nav aria-label="Башкы меню" onClick={e=>{if(e.target.closest('button')?.parentElement===e.currentTarget)expand(false)}}>
           <small>Иш бөлмөсү</small>
           <button className="current" onClick={e=>e.currentTarget.closest('aside').querySelector('.brand').click()}><LayoutGrid size={18}/>Тендерлер</button>
-          <button disabled title="Кийин кошулат"><Database/>Тендер база</button>
+          <TenderBase/>
           <Calculator items={data?.items||[]}/>
           <small>Байланыш</small>
           <AI/><WhatsApp/>

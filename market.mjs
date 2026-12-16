@@ -93,7 +93,7 @@ async function search(items,local){
   return offers.flatMap(o=>{
     const url=productLink(o.url)
     if(!url||!sources.has(url)||!(o.price>=0)||!items.some(i=>i.index===o.index)||!o.title||!o.unit||!/^[A-Z]{3}$/.test(o.currency))return []
-    const kg=/кыргыз|киргиз|kyrgyz|^kg$/i.test(o.country)
+    const kg=/кыргыз|киргиз|kyrgyz|^(kgz?|кр|бишкек|bishkek|ош|osh)$/i.test(o.country.trim())
     if(kg!==local)return []
     const code=items.find(i=>i.index===o.index).name.match(/\d{3,}\.\d+\.\d+(?:-\d+)?/)?.[0]
     if(code&&!o.title.match(/\d{3,}\.\d+\.\d+(?:-\d+)?/g)?.includes(code))return []
@@ -111,15 +111,6 @@ export async function market(rows,notify=()=>{},{open=page}={}){
   deadline=process.env.VERCEL?Date.now()+56000:Infinity
   if(cache.get(key)?.until>Date.now())return cache.get(key).result
   let kg=[],partial=false
-  try{kg=await search(items,true)}catch{partial=true}
-  const missing=items.filter(i=>!kg.some(o=>o.index===i.index&&o.exact&&o.price>0))
-  let other=[]
-  if(missing.length)try{other=await search(missing,false)}catch{partial=true}
-  const remaining=missing.filter(i=>!other.some(o=>o.index===i.index&&o.exact&&o.price>0))
-  if(remaining.length&&!partial&&left()>30000){
-    const focused=remaining.map(i=>({...i,spec:i.spec+' Ищи отдельно по заводским прайс-листам, PDF, розничным и оптовым предложениям. Сопоставь артикул и единицу, исключи цену за чужую модель.'}))
-    try{other.push(...await search(focused,false))}catch{partial=true}
-  }
   // Open every candidate product page: keep the first that answers 200 with HTML, and take its photo.
   const verify=async offer=>{
     let html
@@ -136,7 +127,7 @@ export async function market(rows,notify=()=>{},{open=page}={}){
     const list=pool.filter(o=>o.index===index).sort((a,b)=>rank(a)-rank(b)).slice(0,5)
     for(const o of list){
       if(!await verify(o))continue
-      if(!best||o.price>0&&!(best.price>0)||o.price>0===best.price>0&&o.image&&!best.image&&rank(o)<=rank(best)+0.5)best=o
+      if(!best||o.price>0&&!(best.price>0)||o.price>0===best.price>0&&o.image&&!best.image&&rank(o)<=rank(best))best=o
       if(best.price>0&&best.image)break
     }
     // On Vercel some Kyrgyz shops do not answer foreign servers: prefer a Kyrgyz card that web search itself returned.
@@ -144,12 +135,39 @@ export async function market(rows,notify=()=>{},{open=page}={}){
       const kg=list.find(o=>o.local&&o.price>0&&(!best||rank(o)<=rank(best)))
       if(kg){kg.unverified=true;best=kg}
     }
-    if(best)notify(best)
+    if(best?.exact&&best.price>0)notify(best)
     return best
   }
-  let offers=await Promise.all(items.map(({index})=>pick(index,[...kg,...other])))
+  let completed=false
+  let offers=items.map(()=>null)
+  const needs=i=>!(offers[i.index]?.exact&&offers[i.index].price>0)
+  for(const retry of [false,true]){
+    const pending=items.filter(needs)
+    if(!pending.length||retry&&left()<30000)break
+    try{
+      kg=await search(retry?pending.map(i=>({...i,spec:i.spec+' Повторный поиск site:kg по артикулу и русским синонимам, цена в сомах. Для страны укажи KG.'})):pending,true)
+      completed=true
+    }catch{continue}
+    await Promise.all(pending.map(async i=>{
+      const alt=await pick(i.index,kg)
+      if(alt&&(!offers[i.index]||rank(alt)<rank(offers[i.index])))offers[i.index]=alt
+    }))
+  }
+  if(!completed)partial=true
+  const missing=completed?items.filter(needs):[]
+  let other=[]
+  if(missing.length)try{other=await search(missing,false)}catch{partial=true}
+  const remaining=missing.filter(i=>!other.some(o=>o.index===i.index&&o.exact&&o.price>0))
+  if(remaining.length&&!partial&&left()>30000){
+    const focused=remaining.map(i=>({...i,spec:i.spec+' Ищи отдельно по заводским прайс-листам, PDF, розничным и оптовым предложениям. Сопоставь артикул и единицу, исключи цену за чужую модель.'}))
+    try{other.push(...await search(focused,false))}catch{partial=true}
+  }
+  await Promise.all(missing.map(async i=>{
+    const alt=await pick(i.index,other)
+    if(alt&&(!offers[i.index]||rank(alt)<rank(offers[i.index])))offers[i.index]=alt
+  }))
   // No working priced page: one more search abroad.
-  const better=(alt,cur)=>alt&&(!cur||alt.price>0&&!(cur.price>0)||alt.price>0===cur.price>0&&alt.image&&!cur.image)
+  const better=(alt,cur)=>alt&&(!cur||alt.price>0&&!(cur.price>0)||rank(alt)<rank(cur)||rank(alt)===rank(cur)&&alt.image&&!cur.image)
   const unpriced=items.filter(i=>!(offers[i.index]?.price>0))
   if(unpriced.length&&!partial&&left()>25000){
     let more=[]
