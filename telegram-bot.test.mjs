@@ -14,7 +14,7 @@ test('subscribers receive each new suitable tender once',async t=>{
   let sent=[]
   t.mock.method(globalThis,'fetch',async(url,o)=>{
     url=String(url?.url||url)
-    if(url.includes('/api/orders'))return Response.json({items})
+    if(url.includes('/api/orders')){if(queue[0]?.update_id===1&&sent.length===0&&items.length===1)throw Error('Expected greeting before feed');return Response.json({items})}
     if(!url.includes('api.telegram.org'))throw Error('offline')
     const body=JSON.parse(o.body)
     if(url.endsWith('/getUpdates'))return Response.json({ok:true,result:queue.filter(u=>u.update_id>=body.offset)})
@@ -30,8 +30,8 @@ test('subscribers receive each new suitable tender once',async t=>{
   await run(options)
   let got=take()
   // A greeting and one open example for each person.
-  assert.deepEqual(got.map(m=>m[0]),['10','10','20','20'])
-  assert.match(got[1][1],/Старый насос[\s\S]*A &amp; &lt;B&gt;/)
+  assert.deepEqual(got.map(m=>m[0]),['10','20','10','20'])
+  assert.match(got[2][1],/Старый насос[\s\S]*A &amp; &lt;B&gt;/)
 
   items=[item(2,'Закуп модемов','9 331 335,62'),item(3,'Бензин АИ-92','900 000'),item(4,'Шатер','30 000'),item(5,'Насос','900 000','01.12.2026 10:00'),...items]
   broken='20'

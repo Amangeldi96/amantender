@@ -64,23 +64,20 @@ export async function run({token,channel='',dir,min,max,site,pause=1100,limit=40
   let state=null
   try{state=JSON.parse(readFileSync(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
   const save=()=>{writeFileSync(file+'.tmp',JSON.stringify(state));renameSync(file+'.tmp',file)}
-  const {items,from}=await feed(site)
-  // The first run only remembers the old tenders.
-  state??={after:now,seen:Object.fromEntries(items.map(i=>[i.url,now]))}
+  state??={after:now,seen:{},initial:true}
+  const greetings=new Set()
   state.chats??={};state.partial??={};state.offset??=0
   save()
 
-  if(state.setup!==SETUP){
-    await api('setMyCommands',{commands:[{command:'start',description:'Жаңы тендерлерди алуу'},{command:'stop',description:'Билдирүүлөрдү токтотуу'}]})
-    await api('setMyDescription',{description:'Кыргызстандагы жаңы тендерлер түз Telegram\'га келет.\n\nStart басыңыз. Биринчи жооп 5–20 мүнөттүн ичинде келет.'})
-    state.setup=SETUP;save()
-  }
   const helper=ai(dir)
   helper.update({action:'setRange',value:{min,max}})
-  const newest=items.slice().sort((a,b)=>time(b.published)-time(a.published))
+  let newest=[]
   async function welcome(chat){
     const from=min?' '+min.toLocaleString('ru-RU')+' сомдон жогорку':''
     await say(chat,'✅ <b>Кош келиңиз!</b>\n\nЭми'+from+' жаңы тендерлер ушул жерге өзү келип турат.\n\nТоктотуу: /stop',[[all]])
+    greetings.add(chat)
+  }
+  async function examples(chat){
     let shown=0
     for(const i of newest.filter(i=>state.seen[i.url]&&eligible(i,{min,max})&&time(i.deadline)>now).slice(0,10)){
       if(shown===3)break
@@ -92,30 +89,43 @@ export async function run({token,channel='',dir,min,max,site,pause=1100,limit=40
   for(;;){
     const updates=await api('getUpdates',{offset:state.offset,limit:100,timeout:0,allowed_updates:['message','my_chat_member']})
     for(const u of updates){
-      // Saved first: a broken message must not be answered again on every run.
-      state.offset=u.update_id+1;save()
+      const ack=()=>{state.offset=u.update_id+1;save()}
       const chat=(u.message||u.my_chat_member)?.chat
-      if(chat?.type!=='private')continue
+      if(chat?.type!=='private'){ack();continue}
       const id=String(chat.id)
       if(u.my_chat_member){
         if(u.my_chat_member.new_chat_member?.status==='kicked'){delete state.chats[id];save()}
-        continue
+        ack();continue
       }
       const command=String(u.message.text||'').trim().split(/[\s@]/)[0].toLowerCase()
       try{
-        if(command==='/start'&&!state.chats[id]){state.chats[id]=now;save();await welcome(id)}
+        if(command==='/start'){await welcome(id);state.chats[id]??=now;save();console.log('Telegram /start delivered')}
         else if(command==='/stop'){
           delete state.chats[id];save()
           await say(id,'Билдирүүлөр токтотулду. Кайра баштоо: /start',[[all]])
         }else await say(id,state.chats[id]?'Жаңы тендерлер ушул жерге өзү келет. Баарын көрүү үчүн баскычты басыңыз.':'Жаңы тендерлерди алуу үчүн /start басыңыз.',[[all]])
       }catch(e){
         if(e.gone){delete state.chats[id];save()}
-        console.warn(e.message)
+        else throw e
       }
+      ack()
     }
     if(updates.length<100)break
   }
 
+  if(state.setup!==SETUP)try{
+    await api('setMyCommands',{commands:[{command:'start',description:'Жаңы тендерлерди алуу'},{command:'stop',description:'Билдирүүлөрдү токтотуу'}]})
+    await api('setMyDescription',{description:'Кыргызстандагы жаңы тендерлер түз Telegram\'га келет.\n\nStart басыңыз. Биринчи жооп 5–20 мүнөттүн ичинде келет.'})
+    state.setup=SETUP;save()
+  }catch{console.warn("Skipping bot description update")}
+  const {items,from}=await feed(site)
+  if(state.initial){
+    state.seen=Object.fromEntries(items.map(i=>[i.url,now]))
+    delete state.initial
+    save()
+  }
+  newest=items.slice().sort((a,b)=>time(b.published)-time(a.published))
+  for(const id of greetings)if(state.chats[id])await examples(id).catch(()=>console.warn('Example unavailable'))
   let sent=0,failed=0
   for(const i of newest.slice().reverse()){
     if(state.seen[i.url])continue
@@ -163,9 +173,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const {TELEGRAM_BOT_TOKEN:token,TELEGRAM_CHAT:channel,MIN_AMOUNT,MAX_AMOUNT,SITE_URL}=process.env
   const site=(SITE_URL||'https://amantender.vercel.app').replace(/\/+$/,'')
   if(!token){
-    const {items,from}=await feed(site)
-    console.log('TELEGRAM_BOT_TOKEN is not set yet. Feed works:',from,items.length)
-    process.exit(0)
+    throw Error('Missing TELEGRAM_BOT_TOKEN')
   }
   const min=Number(MIN_AMOUNT||400000),max=MAX_AMOUNT?Number(MAX_AMOUNT):null
   await run({token:token.trim(),channel:channel?.trim(),dir:'.telegram',min,max,site})
