@@ -3,6 +3,7 @@ import React,{useState,useRef,useEffect} from 'react'
 import {Sparkles,X,Plus,Building2,Ban,Star,Send,RotateCcw,Wallet} from 'lucide-react'
 export default function AI(){
   const local=document.documentElement.dataset.cloud==='true'||location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches
   const dialog=useRef(null)
   const [open,show]=useState(location.hash==='#ai')
   const [state,set]=useState(null)
@@ -39,7 +40,7 @@ export default function AI(){
       <h2><Sparkles size={22}/> ИИ жардамчы</h2>
       {!local?<>
         <p>{cloudUrl?'ИИ жардамчы серверде күнү-түнү иштейт. Башкаруу барагы сырсөз менен корголгон.':'ИИ жардамчы ушул компьютердеги TenderParser серверинде иштейт.'}</p>
-        <div className="waMethods"><a href={panel('ai')} target="_blank" rel="noreferrer">{cloudUrl?'Башкарууну ачуу':'Компьютерден ачуу'}</a></div>
+        {mobile&&!cloudUrl?<p>Жөндөөлөрдү өзгөртүү үчүн сайтты ошол компьютерден ачыңыз.</p>:<div className="waMethods"><a href={panel('ai')} target="_blank" rel="noreferrer">{cloudUrl?'Башкарууну ачуу':'Компьютерден ачуу'}</a></div>}
       </>:<>
       <p>WhatsApp'ка жөнөтүүдөн мурун ИИ ар бир тендердин товарын текшерет. Тандалган уюмдардын тендерлери биринчи жөнөтүлөт. Төмөнкү товарлар эч качан топко жөнөтүлбөйт.</p>
       {state&&<div className={'aiStatus'+(state.hasKey&&!state.error?' ok':'')}>

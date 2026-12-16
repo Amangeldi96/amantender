@@ -41,7 +41,7 @@ export default function WhatsApp(){
     return ()=>clearInterval(timer)
   },[open,busy])
   return <>
-    <button className="bell" aria-label="WhatsApp" onClick={()=>show(true)}><MessageCircle size={17}/> WhatsApp</button>
+    <button className="bell waBtn" aria-label="WhatsApp" onClick={()=>show(true)}><MessageCircle size={17}/> WhatsApp</button>
     <dialog className="waBox" ref={dialog} onClose={()=>{show(false);set({});list(null);pick('')}}>
       <button className="waClose" aria-label="Жабуу" onClick={()=>dialog.current.close()}><X/></button>
       <h2>WhatsApp</h2>
@@ -53,7 +53,10 @@ export default function WhatsApp(){
         </div>
         <small>Башкаруу барагы сырсөз менен корголгон. Телефондон кирсеңиз, «Телефон номери» ыңгайлуу.</small>
       </>:!local&&mobile?<div className="waGuide">
-        <h3>Автоматтык билдирүүлөрдү туташтыруу</h3>
+        <h3>Телефонго — Telegram</h3>
+        <p>Жаңы тендерлерди алуу үчүн ботту ачып, Start басыңыз. Компьютер өчүк болсо да иштейт.</p>
+        <a className="waTelegram" href="https://t.me/TenderAiKg_bot" target="_blank" rel="noreferrer">Telegram ботту ачуу</a>
+        <h3>WhatsApp — компьютер аркылуу</h3>
         <p>Туташтырууну TenderParser иштеп турган компьютерден баштаңыз.</p>
         <ol>
           <li>Компьютерде amantender.vercel.app сайтын ачып, <strong>WhatsApp → QR-код</strong> тандаңыз.</li>

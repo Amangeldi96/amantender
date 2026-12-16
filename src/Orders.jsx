@@ -1,6 +1,7 @@
 import AmountFilter from './AmountFilter'
 import WhatsApp from './WhatsApp'
 import AI from './AI'
+import MobileNav from './MobileNav'
 import React,{useState,useEffect} from 'react'
 import {Sun,Moon,ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,Building2,CalendarClock,Wallet,ExternalLink} from 'lucide-react'
 import './orders.css'
@@ -121,7 +122,7 @@ export default function Orders(){
             {day?<Moon size={18}/>:<Sun size={18}/>}<span>{modeLabel}</span>
           </button>
           <AI/><WhatsApp/>
-        <span className={'pulse'+(live?' on':'')}><Radio size={15}/>{error?'Байланыш жок':live?'LIVE · ар мүнөт':'Текшерилүүдө'}</span>
+        <span className={'pulse'+(live?' on':'')}><Radio size={15}/><span>{error?'Байланыш жок':live?<>LIVE<i> · ар мүнөт</i></>:'Текшерилүүдө'}</span></span>
         </div>
       </div>
       <header className="hero">
@@ -169,6 +170,7 @@ export default function Orders(){
       </div>
       {rows.length>limit&&<button className="more" onClick={()=>setLimit(limit+40)}>Дагы көрсөтүү · {rows.length-limit}</button>}
     </div>
+    <MobileNav period={period} choose={v=>{setPeriod(v);setLimit(40)}}/>
   </div>
 }
 

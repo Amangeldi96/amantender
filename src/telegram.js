@@ -15,7 +15,8 @@ export function telegram(){
       const link=e.target.closest?.('a[target="_blank"]')
       if(!link||e.defaultPrevented||!/^https?:/.test(link.href))return
       e.preventDefault()
-      app.openLink(link.href)
+      if(link.hostname==='t.me')app.openTelegramLink(link.href)
+      else app.openLink(link.href)
     })
   }
   document.head.append(script)
