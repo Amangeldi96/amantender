@@ -37,7 +37,7 @@ export async function feed(site){
   return {items,from:'portals'}
 }
 
-export async function run({token,channel='',dir,min,max,site,pause=1100,limit=40,now=Date.now()}){
+export async function run({token,channel='',dir,min,max,site,pause=1100,limit=40,listenSeconds=0,now=Date.now()}){
   async function api(method,body={}){
     for(let attempt=0;attempt<3;attempt++){
       const res=await fetch('https://api.telegram.org/bot'+token+'/'+method,{method:'POST',signal:AbortSignal.timeout(20000),
@@ -86,8 +86,14 @@ export async function run({token,channel='',dir,min,max,site,pause=1100,limit=40
       await wait(pause);await tender(chat,i,verdict.watched);shown++
     }
   }
+  const until=Date.now()+listenSeconds*1000
+  if(listenSeconds){
+    const me=await api('getMe')
+    console.log('Bot @'+me.username)
+  }
+  let timeout=0
   for(;;){
-    const updates=await api('getUpdates',{offset:state.offset,limit:100,timeout:0,allowed_updates:['message','my_chat_member']})
+    const updates=await api('getUpdates',{offset:state.offset,limit:100,timeout,allowed_updates:['message','my_chat_member']})
     for(const u of updates){
       const ack=()=>{state.offset=u.update_id+1;save()}
       const chat=(u.message||u.my_chat_member)?.chat
@@ -110,7 +116,9 @@ export async function run({token,channel='',dir,min,max,site,pause=1100,limit=40
       }
       ack()
     }
-    if(updates.length<100)break
+    if(updates.length===100)continue
+    if(greetings.size||Date.now()>=until)break
+    timeout=Math.min(12,Math.ceil((until-Date.now())/1000))
   }
 
   if(state.setup!==SETUP)try{
@@ -176,5 +184,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
     throw Error('Missing TELEGRAM_BOT_TOKEN')
   }
   const min=Number(MIN_AMOUNT||400000),max=MAX_AMOUNT?Number(MAX_AMOUNT):null
-  await run({token:token.trim(),channel:channel?.trim(),dir:'.telegram',min,max,site})
+  await run({token:token.trim(),channel:channel?.trim(),dir:'.telegram',min,max,site,listenSeconds:process.env.GITHUB_EVENT_NAME==='push'?100:0})
 }
