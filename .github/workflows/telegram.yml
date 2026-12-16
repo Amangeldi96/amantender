@@ -1,5 +1,8 @@
 name: Telegram bot
 on:
+  push:
+    branches: [main]
+    paths: ['telegram-bot.mjs', '.github/workflows/telegram.yml']
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
