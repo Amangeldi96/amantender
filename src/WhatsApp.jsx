@@ -1,3 +1,4 @@
+import {cloudUrl,panel} from './cloud'
 import GroupPicker from './GroupPicker'
 import ExtraGroups from './ExtraGroups'
 import SecondGroup from './SecondGroup'
@@ -40,12 +41,22 @@ export default function WhatsApp(){
     return ()=>clearInterval(timer)
   },[open,busy])
   return <>
-    <button className="bell" aria-label="WhatsApp" onClick={()=>show(true)}><MessageCircle size={17}/> WhatsApp</button>
+    <button className="bell waBtn" aria-label="WhatsApp" onClick={()=>show(true)}><MessageCircle size={17}/> WhatsApp</button>
     <dialog className="waBox" ref={dialog} onClose={()=>{show(false);set({});list(null);pick('')}}>
       <button className="waClose" aria-label="Жабуу" onClick={()=>dialog.current.close()}><X/></button>
       <h2>WhatsApp</h2>
-      {!local&&mobile?<div className="waGuide">
-        <h3>Автоматтык билдирүүлөрдү туташтыруу</h3>
+      {!local&&cloudUrl?<>
+        <p>WhatsApp байланышы серверде күнү-түнү иштейт. Компьютерди күйгүзүүнүн кереги жок.</p>
+        <div className="waMethods">
+          <a href={panel('whatsapp-phone')} target="_blank" rel="noreferrer">Телефон номери</a>
+          <a href={panel('whatsapp')} target="_blank" rel="noreferrer">QR-код</a>
+        </div>
+        <small>Башкаруу барагы сырсөз менен корголгон. Телефондон кирсеңиз, «Телефон номери» ыңгайлуу.</small>
+      </>:!local&&mobile?<div className="waGuide">
+        <h3>Телефонго — Telegram</h3>
+        <p>Жаңы тендерлерди алуу үчүн ботту ачып, Start басыңыз. Компьютер өчүк болсо да иштейт.</p>
+        <a className="waTelegram" href="https://t.me/TenderAiKg_bot" target="_blank" rel="noreferrer">Telegram ботту ачуу</a>
+        <h3>WhatsApp — компьютер аркылуу</h3>
         <p>Туташтырууну TenderParser иштеп турган компьютерден баштаңыз.</p>
         <ol>
           <li>Компьютерде amantender.vercel.app сайтын ачып, <strong>WhatsApp → QR-код</strong> тандаңыз.</li>
@@ -57,8 +68,8 @@ export default function WhatsApp(){
       </div>:!local?<>
         <p>WhatsApp байланышы ушул компьютердеги TenderParser серверинде иштейт. Туташуу ыкмасын тандаңыз.</p>
         <div className="waMethods">
-          <a href="http://localhost:4186/#whatsapp-phone" target="_blank" rel="noreferrer">Телефон номери</a>
-          <a href="http://localhost:4186/#whatsapp" target="_blank" rel="noreferrer">QR-код</a>
+          <a href={panel('whatsapp-phone')} target="_blank" rel="noreferrer">Телефон номери</a>
+          <a href={panel('whatsapp')} target="_blank" rel="noreferrer">QR-код</a>
         </div>
         <small>Сервер иштеп турган компьютерден ачыңыз. Номер жана туташуу коду жалпы сайтка жөнөтүлбөйт.</small>
       </>:<>
