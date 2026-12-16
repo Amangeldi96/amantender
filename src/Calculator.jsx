@@ -102,7 +102,10 @@ async function analyze(number,items,signal,progress){
   return {title,number,url,budget,rows,docs,errors,drawings,failed,review,lots:lots.map(b=>b.cells)}
 }
 
-const available=()=>location.port==='4186'||document.documentElement.dataset.cloud==='true'
+const local=()=>location.port==='4186'||document.documentElement.dataset.cloud==='true'
+// On the hosted site (Vercel, Telegram Mini App) the estimate runs in api/estimate.mjs.
+const available=()=>local()||location.protocol==='https:'
+const endpoint=()=>local()?'/api/ai':'/api/estimate'
 function Listing({offer}){
   if(!offer)return <small>Баасы табылган жок. Бирдик баасын кол менен киргизиңиз.</small>
   if(offer.error)return <small role="alert">Бааны издөө кызматы жооп берген жок.</small>
@@ -135,7 +138,7 @@ export default function Calculator({items,initial=''}){
     const row=rows[i],signal=controller.current.signal
     refine(i);notify('')
     try{
-      const res=await fetch('/api/ai',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(275000)]),
+      const res=await fetch(endpoint(),{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(275000)]),
         headers:{'Content-Type':'application/json','X-Tender':'1'},
         body:JSON.stringify({action:'market',rows:[{name:row.name,unit:row.unit,spec:[row.context,row.spec.slice(0,5300),'Завод, дилеры, прайс-листы производителей. Нужна цена за единицу и точное совпадение модели.'].filter(Boolean).join(' · ')}]})})
       const data=await res.json()
@@ -162,7 +165,7 @@ export default function Calculator({items,initial=''}){
         const batch=rows.slice(start,cursor).map(({name,spec,unit,context})=>({name:name.slice(0,180),spec:[context,spec].filter(Boolean).join(' · ').slice(0,6000),unit:unit.slice(0,60)}))
         let result
         try{
-          const res=await fetch('/api/ai',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(275000)]),
+          const res=await fetch(endpoint(),{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(275000)]),
             headers:{'Content-Type':'application/json','X-Tender':'1'},body:JSON.stringify({action:'market',stream:true,rows:batch})})
           if(res.ok){
             const reader=res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -214,7 +217,7 @@ export default function Calculator({items,initial=''}){
     for(let offset=0;offset<retry.length&&!signal.aborted;offset+=3){
       const group=retry.slice(offset,offset+3)
       try{
-        const response=await fetch('/api/ai',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(275000)]),
+        const response=await fetch(endpoint(),{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(275000)]),
           headers:{'Content-Type':'application/json','X-Tender':'1'},
           body:JSON.stringify({action:'market',rows:group})})
         const data=await response.json()
@@ -244,7 +247,7 @@ export default function Calculator({items,initial=''}){
     progress('Тендер изделүүдө…');warn('');answer('');set(null);edit({});display({});search(false)
     try{
       setRates({})
-      if(available())fetch('/api/ai',{method:'POST',signal,headers:{'Content-Type':'application/json','X-Tender':'1'},
+      if(available())fetch(endpoint(),{method:'POST',signal,headers:{'Content-Type':'application/json','X-Tender':'1'},
         body:JSON.stringify({action:'rates'})}).then(r=>r.json()).then(d=>{if(!signal.aborted)setRates(d)}).catch(()=>{})
       const report=await analyze(number,items,signal,t=>{if(!signal.aborted)progress(t)})
       if(signal.aborted)return
@@ -254,7 +257,7 @@ export default function Calculator({items,initial=''}){
       try{
         if(!available())throw Error()
         const source=JSON.stringify({title:report.title,lots:report.lots,rows:report.rows,missing:report.errors})
-        const res=await fetch('/api/ai',{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(50000)]),
+        const res=await fetch(endpoint(),{method:'POST',signal:AbortSignal.any([signal,AbortSignal.timeout(50000)]),
           headers:{'Content-Type':'application/json','X-Tender':'1'},
           body:JSON.stringify({action:'explainMaterials',source:source.slice(0,24000)})})
         const {summary}=await res.json()
