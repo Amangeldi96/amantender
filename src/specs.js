@@ -100,6 +100,8 @@ export function relevant(name,global=false){
   return !global||technical.test(name)||/\.(xlsx?|csv)$/i.test(name)
 }
 
+// The PC server answers on /api/ai; the hosted site (Vercel, Telegram Mini App) on /api/estimate.
+export const aiEndpoint=()=>location.port==='4186'||document.documentElement.dataset.cloud==='true'?'/api/ai':'/api/estimate'
 export async function readSpecs(docs,lot,signal,progress,available){
   const rows=[],images=[],failed=[],review=[]
   const seen=new Set()
@@ -120,7 +122,7 @@ export async function readSpecs(docs,lot,signal,progress,available){
     }
     if(!extracted.length&&available&&(!pictures.length||technical.test(source))){
       try{
-        const response=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Tender':'1'},
+        const response=await fetch(aiEndpoint(),{method:'POST',headers:{'Content-Type':'application/json','X-Tender':'1'},
           body:JSON.stringify({action:'technicalItems',file:url}),signal:AbortSignal.any([signal,AbortSignal.timeout(160000)])})
         if(!response.ok)throw Error()
         const data=await response.json()
