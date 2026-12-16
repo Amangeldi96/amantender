@@ -72,9 +72,13 @@ export function photo(html,url){
 }
 
 const fields={index:{type:'integer'},title:{type:'string'},url:{type:'string'},country:{type:'string'},currency:{type:'string'},price:{type:'number'},unit:{type:'string'},exact:{type:'boolean'},note:{type:'string'}}
+// Vercel stops a function after 60 s: keep every OpenAI call and optional extra search inside that.
+let deadline=Infinity
+const left=()=>deadline-Date.now()
 async function search(items,local){
+  if(left()<8000)throw Error('time')
   const place=local?'Только продавцы в Кыргызстане, ищи в Бишкеке и других городах КР в сомах.':'Только за пределами Кыргызстана, например Казахстан, Россия, Китай.'
-  const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(80000),
+  const res=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(Math.min(80000,left()-3000)),
     headers:{authorization:'Bearer '+process.env.OPENAI_API_KEY,'content-type':'application/json'},
     body:JSON.stringify({store:false,model:process.env.OPENAI_MODEL||'gpt-6-luna',tools:[{type:'web_search'}],tool_choice:'required',
       include:['web_search_call.action.sources'],input:[
@@ -104,6 +108,7 @@ export async function market(rows,notify=()=>{},{open=page}={}){
   if(!Array.isArray(rows)||!rows.length||rows.length>3||!process.env.OPENAI_API_KEY)throw Error()
   const items=rows.map(({name,spec,unit},index)=>({index,name:String(name).slice(0,180),spec:String(spec).slice(0,6000),unit:String(unit).slice(0,60)}))
   const key=JSON.stringify(items)
+  deadline=process.env.VERCEL?Date.now()+56000:Infinity
   if(cache.get(key)?.until>Date.now())return cache.get(key).result
   let kg=[],partial=false
   try{kg=await search(items,true)}catch{partial=true}
@@ -111,7 +116,7 @@ export async function market(rows,notify=()=>{},{open=page}={}){
   let other=[]
   if(missing.length)try{other=await search(missing,false)}catch{partial=true}
   const remaining=missing.filter(i=>!other.some(o=>o.index===i.index&&o.exact&&o.price>0))
-  if(remaining.length&&!partial){
+  if(remaining.length&&!partial&&left()>30000){
     const focused=remaining.map(i=>({...i,spec:i.spec+' Ищи отдельно по заводским прайс-листам, PDF, розничным и оптовым предложениям. Сопоставь артикул и единицу, исключи цену за чужую модель.'}))
     try{other.push(...await search(focused,false))}catch{partial=true}
   }
@@ -140,7 +145,7 @@ export async function market(rows,notify=()=>{},{open=page}={}){
   // No working priced page: one more search abroad.
   const better=(alt,cur)=>alt&&(!cur||alt.price>0&&!(cur.price>0)||alt.price>0===cur.price>0&&alt.image&&!cur.image)
   const unpriced=items.filter(i=>!(offers[i.index]?.price>0))
-  if(unpriced.length&&!partial){
+  if(unpriced.length&&!partial&&left()>25000){
     let more=[]
     try{more=await search(unpriced.map(i=>({...i,spec:i.spec+' Нужна рабочая ссылка на карточку товара с фото и ценой за единицу позиции.'})),false)}catch{partial=true}
     await Promise.all(unpriced.map(async i=>{const alt=await pick(i.index,more);if(better(alt,offers[i.index]))offers[i.index]=alt}))
@@ -148,7 +153,7 @@ export async function market(rows,notify=()=>{},{open=page}={}){
   // Priced but no photo: look for another seller in the same country whose product card has a photo.
   for(const local of [true,false]){
     const bare=items.filter(i=>offers[i.index]?.price>0&&!offers[i.index].image&&offers[i.index].local===local)
-    if(!bare.length||partial)continue
+    if(!bare.length||partial||left()<25000)continue
     let more=[]
     try{more=await search(bare.map(i=>({...i,spec:i.spec+' Нужна карточка товара другого продавца с фотографией товара и ценой.'})),local)}catch{continue}
     await Promise.all(bare.map(async i=>{const alt=await pick(i.index,more);if(alt?.price>0&&alt.image&&(alt.exact||!offers[i.index].exact))offers[i.index]=alt}))
