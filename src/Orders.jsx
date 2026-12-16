@@ -8,7 +8,7 @@ import {Sun,Moon,ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,B
 import './orders.css'
 import './theme.css'
 import './sidebar.css'
-import {Database,Menu,LayoutGrid} from 'lucide-react'
+import {Database,Menu,LayoutGrid,Copy,Check} from 'lucide-react'
 
 const hosts=['zakupki.gov.kg','zakupki.okmot.kg']
 const zone={timeZone:'Asia/Bishkek'}
@@ -35,6 +35,23 @@ function left(deadline){
   const d=Math.floor(h/24)
   return {text:d+' күн калды',level:d<=3?'warm':'cool'}
 }
+// Copy the tender number: Clipboard API where allowed, a hidden textarea in older WebViews (Telegram).
+function CopyNumber({number}){
+  const [done,setDone]=useState(false)
+  async function copy(){
+    try{await navigator.clipboard.writeText(number)}
+    catch{
+      const t=document.createElement('textarea')
+      t.value=number;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0'
+      document.body.append(t);t.select();document.execCommand('copy');t.remove()
+    }
+    setDone(true);setTimeout(()=>setDone(false),1500)
+  }
+  return <button type="button" className="copyNum" onClick={copy} aria-label={done?'Көчүрүлдү':'Номерди көчүрүү'} title={done?'Көчүрүлдү':'Номерди көчүрүү'}>
+    {done?<Check size={16}/>:<Copy size={16}/>}
+  </button>
+}
+
 export default function Orders(){
   const [selected,select]=useState(null)
   const [data,setData]=useState(null)
@@ -239,7 +256,7 @@ function Detail({item,close}){
         {data?.blocks&&<div className="grid">
           {data.blocks.map((b,i)=>b.heading?<h3 key={i}>{b.heading}</h3>:b.cells?
             b.lot!=null?<Lot key={i} host={item.host} number={item.number} index={b.lot} cells={b.cells}/>:<section key={i}>{b.cells.map((c,j)=><div key={j}>{c}</div>)}</section>:
-            <div className={'field'+(b.value.length>60?' wide':'')} key={i}><small>{b.label}</small><span>{b.value}</span></div>)}
+            <div className={'field'+(b.value.length>60?' wide':'')} key={i}><small>{b.label}</small><span>{b.value}{b.value===item.number&&<CopyNumber number={item.number}/>}</span></div>)}
         </div>}
       </div>
     </div>

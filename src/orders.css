@@ -277,3 +277,7 @@
   .brand .mark{transition:transform .32s cubic-bezier(.2,.8,.25,1)}
 }
 .waBox .materialsOnly{display:flex;align-items:center;gap:10px;font-weight:700;margin:14px 0}.waBox .materialsOnly input{width:20px;height:20px;margin:0;accent-color:#098358}
+.field .copyNum{display:inline-grid;place-items:center;vertical-align:middle;margin-left:8px;width:30px;height:30px;padding:0;border:1px solid var(--line,#2a2e36);border-radius:8px;background:none;color:var(--mute,#8b8f98);cursor:pointer}
+.field .copyNum:hover,.field .copyNum:focus-visible{color:var(--acid,#d4ff3a);border-color:var(--acid,#d4ff3a);outline:none}
+.field .copyNum[aria-label=Көчүрүлдү]{color:var(--acid,#d4ff3a);border-color:var(--acid,#d4ff3a)}
+[data-theme=day] .field .copyNum[aria-label=Көчүрүлдү],[data-theme=day] .field .copyNum:hover{color:var(--ink,#111);border-color:var(--ink,#111)}
