@@ -1,3 +1,4 @@
+import {cloudUrl,panel} from './cloud'
 import GroupPicker from './GroupPicker'
 import ExtraGroups from './ExtraGroups'
 import SecondGroup from './SecondGroup'
@@ -44,7 +45,14 @@ export default function WhatsApp(){
     <dialog className="waBox" ref={dialog} onClose={()=>{show(false);set({});list(null);pick('')}}>
       <button className="waClose" aria-label="Жабуу" onClick={()=>dialog.current.close()}><X/></button>
       <h2>WhatsApp</h2>
-      {!local&&mobile?<div className="waGuide">
+      {!local&&cloudUrl?<>
+        <p>WhatsApp байланышы серверде күнү-түнү иштейт. Компьютерди күйгүзүүнүн кереги жок.</p>
+        <div className="waMethods">
+          <a href={panel('whatsapp-phone')} target="_blank" rel="noreferrer">Телефон номери</a>
+          <a href={panel('whatsapp')} target="_blank" rel="noreferrer">QR-код</a>
+        </div>
+        <small>Башкаруу барагы сырсөз менен корголгон. Телефондон кирсеңиз, «Телефон номери» ыңгайлуу.</small>
+      </>:!local&&mobile?<div className="waGuide">
         <h3>Автоматтык билдирүүлөрдү туташтыруу</h3>
         <p>Туташтырууну TenderParser иштеп турган компьютерден баштаңыз.</p>
         <ol>
@@ -57,8 +65,8 @@ export default function WhatsApp(){
       </div>:!local?<>
         <p>WhatsApp байланышы ушул компьютердеги TenderParser серверинде иштейт. Туташуу ыкмасын тандаңыз.</p>
         <div className="waMethods">
-          <a href="http://localhost:4186/#whatsapp-phone" target="_blank" rel="noreferrer">Телефон номери</a>
-          <a href="http://localhost:4186/#whatsapp" target="_blank" rel="noreferrer">QR-код</a>
+          <a href={panel('whatsapp-phone')} target="_blank" rel="noreferrer">Телефон номери</a>
+          <a href={panel('whatsapp')} target="_blank" rel="noreferrer">QR-код</a>
         </div>
         <small>Сервер иштеп турган компьютерден ачыңыз. Номер жана туташуу коду жалпы сайтка жөнөтүлбөйт.</small>
       </>:<>

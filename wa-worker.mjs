@@ -1,14 +1,24 @@
 import {groupOptions} from './groups.mjs'
 import {createRequire} from 'node:module'
-import {existsSync} from 'node:fs'
+import {existsSync,readlinkSync,rmSync} from 'node:fs'
+import {hostname} from 'node:os'
 import {join} from 'node:path'
 const require=createRequire(import.meta.url)
 const {Client,MessageMedia}=require('whatsapp-web.js')
 const QR=require('qrcode')
 const chrome=['/usr/bin/chromium','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync)
+const profile=join(process.argv[2],'browser-v2')
+// After a redeploy the volume keeps the lock of the previous container and Chromium refuses to start.
+// Only a lock left by another host is removed; a live browser in this container is never touched.
+if(process.platform==='linux'){
+  try{
+    const owner=readlinkSync(join(profile,'SingletonLock')).replace(/-\d+$/,'')
+    if(owner!==hostname())for(const n of ['SingletonLock','SingletonCookie','SingletonSocket'])rmSync(join(profile,n),{force:true})
+  }catch(e){if(e.code!=='ENOENT')console.warn('WA profile lock',e.code)}
+}
 // Chrome owns the profile. Never recursively remove a running browser's session on LOGOUT.
 const client=new Client({userAgent:false,authTimeoutMs:60000,webVersionCache:{type:'none'},puppeteer:{
-  headless:true,args:['--disable-quic','--disable-dev-shm-usage','--disk-cache-size=16777216'],executablePath:chrome,userDataDir:join(process.argv[2],'browser-v2')
+  headless:true,args:['--disable-quic','--disable-dev-shm-usage','--disk-cache-size=16777216'],executablePath:chrome,userDataDir:profile
 }})
 let stopping=false,version=0,phoneMode=false,expiry
 function clearPair(){

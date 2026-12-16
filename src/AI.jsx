@@ -1,9 +1,10 @@
+import {cloudUrl,panel} from './cloud'
 import React,{useState,useRef,useEffect} from 'react'
 import {Sparkles,X,Plus,Building2,Ban,Star,Send,RotateCcw,Wallet} from 'lucide-react'
 export default function AI(){
   const local=document.documentElement.dataset.cloud==='true'||location.port==='4186'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
   const dialog=useRef(null)
-  const [open,show]=useState(false)
+  const [open,show]=useState(location.hash==='#ai')
   const [state,set]=useState(null)
   const [org,setOrg]=useState('')
   const [cat,setCat]=useState('')
@@ -37,8 +38,8 @@ export default function AI(){
       <button className="waClose" aria-label="Жабуу" onClick={()=>dialog.current.close()}><X/></button>
       <h2><Sparkles size={22}/> ИИ жардамчы</h2>
       {!local?<>
-        <p>ИИ жардамчы ушул компьютердеги TenderParser серверинде иштейт.</p>
-        <div className="waMethods"><a href="http://localhost:4186/#ai" target="_blank" rel="noreferrer">Компьютерден ачуу</a></div>
+        <p>{cloudUrl?'ИИ жардамчы серверде күнү-түнү иштейт. Башкаруу барагы сырсөз менен корголгон.':'ИИ жардамчы ушул компьютердеги TenderParser серверинде иштейт.'}</p>
+        <div className="waMethods"><a href={panel('ai')} target="_blank" rel="noreferrer">{cloudUrl?'Башкарууну ачуу':'Компьютерден ачуу'}</a></div>
       </>:<>
       <p>WhatsApp'ка жөнөтүүдөн мурун ИИ ар бир тендердин товарын текшерет. Тандалган уюмдардын тендерлери биринчи жөнөтүлөт. Төмөнкү товарлар эч качан топко жөнөтүлбөйт.</p>
       {state&&<div className={'aiStatus'+(state.hasKey&&!state.error?' ok':'')}>

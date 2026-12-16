@@ -9,3 +9,5 @@ backup-design/
 .wwebjs_auth/
 .wwebjs_cache/
 *.log
+
+.telegram/

@@ -1,0 +1,37 @@
+name: Telegram bot
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: telegram
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - uses: actions/cache/restore@v4
+        with:
+          path: .telegram
+          key: telegram-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: telegram-
+      - run: node --use-system-ca telegram-bot.mjs
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TELEGRAM_CHAT: ${{ vars.TELEGRAM_CHAT }}
+          MIN_AMOUNT: ${{ vars.MIN_AMOUNT }}
+          MAX_AMOUNT: ${{ vars.MAX_AMOUNT }}
+      - if: always() && hashFiles('.telegram/sent.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .telegram
+          key: telegram-${{ github.run_id }}-${{ github.run_attempt }}
