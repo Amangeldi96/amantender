@@ -31,7 +31,14 @@ function Editor({slot,saved,state,refresh,close}){
       if(!res.ok)throw Error()
       const data=await res.json()
       if(action==='groups')setGroups(data.groups)
-      else{refresh(data);close()}
+      else{
+        const result=data.additional?.[slot]
+        if(!result||result.enabled!==(action==='saveExtra')||result.group!==(action==='stopExtra'?saved.group:group)){
+          warn('Өзгөртүү сакталган жок. WhatsApp серверин жаңыртып, кайра иштетиңиз.')
+          return
+        }
+        refresh(data);close()
+      }
     }catch{warn('Топту жана байланышты текшериңиз. Тендерлер жүктөлгөндөн кийин кайра аракет кылыңыз.')}
     finally{wait(false)}
   }
@@ -74,6 +81,7 @@ function Editor({slot,saved,state,refresh,close}){
 
 export default function ExtraGroups({state,refresh}){
   const [open,setOpen]=useState(null)
+  if(!state.additional)return <p role="alert">3–5-топтор үчүн WhatsApp серверин жаңы версия менен кайра иштетиңиз.</p>
   return <section className="extraGroups">
     <h3>Кошумча топтор</h3>
     <small>Жаңы тендерлер 1-топтогудай номер, мекеме, аталыш, сумма, мөөнөт жана шилтеме менен келет.</small>

@@ -1,3 +1,4 @@
+import {resolveOrder} from './resolve-order.mjs'
 import {whatsapp} from './whatsapp.mjs'
 import {lotDetails,sendLotFile} from './lots.mjs'
 import {collect,date,portals} from './procurement.mjs'
@@ -35,9 +36,12 @@ export function start(server){
   server.httpServer?.once('close',()=>clearInterval(timer))
   server.middlewares.use('/api/lot-file',async(req,res)=>{
     const params=new URLSearchParams(req.url.split('?')[1])
-    const order=state.items.find(i=>i.number===params.get('number'))
+    const number=params.get('number'),host=params.get('host')
+    const known=state.items.find(i=>i.number===number&&(!host||i.host===host))
+    const order=known||resolveOrder({number,host})
     try{
       if(!order)throw Error()
+      if(!known&&!(await details(order)).blocks.some(b=>b.value===number))throw Error()
       await sendLotFile(order,params.get('lot'),params.get('file'),res)
     }catch{
       if(!res.headersSent){res.statusCode=502;res.end('File unavailable')}
@@ -45,13 +49,17 @@ export function start(server){
     }
   })
   server.middlewares.use('/api/detail',async(req,res)=>{
-    const number=new URLSearchParams(req.url.split('?')[1]).get('number')
-    const order=state.items.find(i=>i.number===number)
+    const params=new URLSearchParams(req.url.split('?')[1])
+    const number=params.get('number')
+    const host=params.get('host')
+    const known=state.items.find(i=>i.number===number&&(!host||host===i.host))
+    const order=known||resolveOrder({number,host})
     res.setHeader('Content-Type','application/json; charset=utf-8')
     if(!order){res.statusCode=404;return res.end('{}')}
-    const lot=new URLSearchParams(req.url.split('?')[1]).get('lot')
+    const lot=params.get('lot')
     try{
       const data=await details(order)
+      if(!known&&!data.blocks.some(b=>b.value===number)){res.statusCode=404;return res.end('{}')}
       if(lot!==null&&!data.blocks.some(b=>b.lot===lot)){res.statusCode=404;return res.end('{}')}
       res.end(JSON.stringify(lot===null?data:await lotDetails(order,lot)))
     }

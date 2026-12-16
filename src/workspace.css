@@ -1,0 +1,28 @@
+.orders .prepareBid,.vault .vNext,.vault button[aria-pressed=true]{background:var(--acid);color:var(--bg);border-color:transparent}
+.orders .prepareBid{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;margin-bottom:20px;padding:14px}
+.orders dialog.vault{width:min(880px,94vw);max-height:89dvh;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:clamp(15px,3vw,30px);color:var(--ink);font:15px/1.55 Inter,sans-serif;overflow:auto;overflow-wrap:anywhere;scrollbar-width:thin}
+.vault::backdrop{background:#080f18aa;backdrop-filter:blur(6px)}
+.vault .vTop,.vault .vRow,.vault .vBottom,.vault nav,.vault strong,.vault button,.vault .vDrop{display:flex;gap:9px;align-items:center}
+.vault .vTop,.vault .vBottom{justify-content:space-between;flex-wrap:wrap}
+.vault .vTop{border-bottom:1px solid var(--line);padding-bottom:14px}
+.vault strong,.vault a{color:var(--acid)}
+.vault small,.vault p{color:var(--mute);display:block}
+.vault [role=alert]{color:var(--hot)}
+.vault nav{flex-wrap:wrap;margin:16px 0;gap:6px}
+.vault h2{font:800 clamp(19px,3vw,26px) Montserrat,sans-serif;letter-spacing:-.5px;margin:20px 0 8px}
+.vault .vRow,.vault .vCard,.vault pre{padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--card);margin:12px 0}
+.vault .vRow>:first-child{flex:1;min-width:0;text-align:left}
+.orders .vault button{padding:10px 12px;white-space:normal;font-size:13px;overflow-wrap:anywhere}
+.vault button:disabled{opacity:.4}
+.vault .vDrop{position:relative;justify-content:center;padding:28px;border:1px dashed var(--acid);border-radius:16px;color:var(--acid);background:color-mix(in srgb,var(--acid) 5%,transparent);font-weight:700}
+.vDrop input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.vault label{display:block;font-size:14px;margin:12px 0}
+.vault :is(input:not([type=file],[type=checkbox]),textarea,select){display:block;margin-top:6px;width:100%;min-width:0;padding:12px;box-sizing:border-box;background:var(--bg);color:var(--ink);font:inherit;border:1px solid var(--line);border-radius:12px}
+.vault :focus-visible,.vDrop:focus-within{outline:2px solid var(--acid)}
+.vault textarea{min-height:90px;resize:vertical}
+.vault input[type=checkbox]{width:18px;height:18px;margin:0 9px 0 0;vertical-align:middle;accent-color:#098358}
+.vault .vCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.vault progress{width:100%;height:9px;accent-color:#098358}
+.vault pre{white-space:pre-wrap;font:inherit}
+.vault .vBottom,.vault .vFiles,.vault a{margin-top:18px}
+.vault a{display:inline-block}

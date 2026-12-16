@@ -1,3 +1,5 @@
+import {specification,exchangeRates} from './technical.mjs'
+import {market} from './market.mjs'
 import {groupMessage} from './second-group.mjs'
 import {recipient} from './groups.mjs'
 import {ai} from './ai.mjs'
@@ -115,8 +117,26 @@ export function whatsapp(server,items){
     if(!allowed(req)){res.statusCode=403;return res.end('{}')}
     try{
       let body=''
-      for await(const chunk of req){body+=chunk;if(body.length>1024)throw Error()}
+      req.setEncoding('utf8')
+      for await(const chunk of req){body+=chunk;if(body.length>32000)throw Error()}
       const command=JSON.parse(body)
+      if(command.action==='rates')return res.end(JSON.stringify(await exchangeRates()))
+      if(command.action==='technicalItems')return res.end(JSON.stringify(await specification(command.file,helper.extractSpec)))
+      if(command.action==='market'){
+        if(!command.stream)return res.end(JSON.stringify(await market(command.rows)))
+        res.setHeader('Content-Type','application/x-ndjson')
+        const emit=event=>{if(!res.destroyed)res.write(JSON.stringify(event)+'\n')}
+        try{
+          const report=await market(command.rows,offer=>emit({offer}))
+          emit(report)
+        }catch{emit({partial:true})}
+        return res.end()
+      }
+      if(command.action==='explainMaterials'){
+        if(typeof command.source!=='string'||!command.source.trim())throw Error()
+        return res.end(JSON.stringify({summary:await helper.explain(command.source)}))
+      }
+      if(body.length>1024)throw Error()
       const before=helper.range()
       const result=helper.update(command)
       // A wider range applies to new tenders only: do not flood the group with ones that were skipped earlier.

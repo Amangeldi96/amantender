@@ -1,10 +1,13 @@
 import AmountFilter from './AmountFilter'
+import Calculator from './Calculator'
 import WhatsApp from './WhatsApp'
 import AI from './AI'
 import React,{useState,useEffect} from 'react'
 import {Sun,Moon,ChevronRight,ArrowUpRight,Search,Flame,Radio,FileText,X,Clock,Building2,CalendarClock,Wallet,ExternalLink} from 'lucide-react'
 import './orders.css'
 import './theme.css'
+import './sidebar.css'
+import {Database,Menu,LayoutGrid} from 'lucide-react'
 
 const hosts=['zakupki.gov.kg','zakupki.okmot.kg']
 const zone={timeZone:'Asia/Bishkek'}
@@ -91,6 +94,7 @@ export default function Orders(){
     return ()=>{closed=true;clearTimeout(timer)}
   },[])
   const today=new Date().toLocaleDateString('ru-RU',zone)
+  const todayCount=data?.items.filter(i=>i.published.startsWith(today)).length||0
   const items=(data?.items||[]).filter(i=>money(i.amount)>=minimum&&(period==='all'||i.published.startsWith(today))&&
     [i.title,i.buyer,i.number].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const rows=items.filter(i=>!host||i.host===host)
@@ -105,24 +109,35 @@ export default function Orders(){
     try{localStorage.setItem('aman-theme',day?'night':'day')}catch{}
   }
   const modeLabel=day?'Түнкү режим':'Күндүзгү режим'
+  const [expanded,expand]=useState(false)
+
   return <div className="orders" data-theme={day?'day':'night'}>
     {selected&&<Detail item={selected} close={()=>select(null)}/>}
-    <div className="orderWrap">
-      <div className="orderLine">
-        <a className="brand" href="/" aria-label="Aman Tender — Башкы бет" onClick={e=>{
+      <aside className="amanSide" data-open={expanded}>
+        <a className="brand" href="/" aria-label="Ai Tender — Башкы бет" onClick={e=>{
           if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
           e.preventDefault()
+          expand(false)
           setHost('');setQuery('');setPeriod('today');setLimit(40)
           window.history.replaceState(null,'','/')
           e.currentTarget.closest('.orders').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-        }}><span className="mark" aria-hidden="true">A</span>AMAN<em>TENDER</em></a>
-        <div className="lineRight">
+        }}><span className="mark" aria-hidden="true">A</span>Ai <em>Tender</em></a>
+        <button className="menuToggle" aria-label="Меню" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?<X/>:<Menu/>}</button>
+        <nav aria-label="Башкы меню" onClick={e=>{if(e.target.closest('button')?.parentElement===e.currentTarget)expand(false)}}>
+          <small>Иш бөлмөсү</small>
+          <button className="current" onClick={e=>e.currentTarget.closest('aside').querySelector('.brand').click()}><LayoutGrid size={18}/>Тендерлер</button>
+          <button disabled title="Кийин кошулат"><Database/>Тендер база</button>
+          <Calculator items={data?.items||[]}/>
+          <small>Байланыш</small>
+          <AI/><WhatsApp/>
           <button className="themeSwitch" type="button" aria-label={modeLabel} title={modeLabel} onClick={toggleTheme}>
             {day?<Moon size={18}/>:<Sun size={18}/>}<span>{modeLabel}</span>
           </button>
-          <AI/><WhatsApp/>
+        </nav>
+      </aside>
+    <div className="orderWrap">
+      <div className="orderLine">
         <span className={'pulse'+(live?' on':'')}><Radio size={15}/>{error?'Байланыш жок':live?'LIVE · ар мүнөт':'Текшерилүүдө'}</span>
-        </div>
       </div>
       <header className="hero">
         <p className="kicker">{today} · Бишкек убактысы · Товарлар гана</p>
@@ -150,7 +165,12 @@ export default function Orders(){
         })}
       </div>
       {!error&&(!data||data.busy)&&<div className="state"><span className="spinner"/>Жарыялар текшерилүүдө…</div>}
-      {!error&&data&&!data.busy&&!rows.length&&<div className="state">Бул шарттар боюнча жарыя табылган жок.</div>}
+      {data&&!rows.length&&(!data.busy||todayCount>0)&&<div className="state" style={{flexDirection:'column',textAlign:'center'}}>
+        {todayCount>0?<><span>Бүгүн {todayCount} тендер бар. Тандалган чыпкаларга туура келгени жок.</span>
+          <button className="more" onClick={()=>{setHost('');setQuery('');applyMinimum(0);setPeriod('today')}}>Бүгүнкү {todayCount} тендерди көрсөтүү</button></>:
+          <><span>Бүгүнкү тендерлер азырынча жүктөлө элек.</span>
+            {data.items.length>0&&<button className="more" onClick={()=>{setHost('');setQuery('');applyMinimum(0);setPeriod('all')}}>Сакталган тендерлерди көрсөтүү</button>}</>}
+      </div>}
       <div className="list">
       {rows.slice(0,limit).map((i,n)=>{
         const l=left(i.deadline)
@@ -203,6 +223,7 @@ function Detail({item,close}){
     </div>
     <div className="dBody">
       <aside>
+        <Calculator items={[item]} initial={item.number}/>
         <h3>Документтер</h3>
         {data===null&&<div className="state"><span className="spinner"/>Жүктөлүүдө…</div>}
         {data&&!data.docs?.length&&<p className="none">Документ жок</p>}

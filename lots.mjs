@@ -53,13 +53,18 @@ export async function lotDetails(order,index,session){
 
 
 
-export async function sendLotFile(order,index,file,res){
+export async function downloadLotFile(order,index,file){
   const session={}
   const data=index===null?await details(order,session):await lotDetails(order,index,session)
   const [url,name]=data.docs[Number(file)]||[]
   if(!url)throw Error('Missing file')
   const response=await fetch(url,{redirect:'error',headers:{cookie:session.cookie,referer:order.url},signal:AbortSignal.timeout(30000)})
   if(!response.ok||response.headers.get('content-type')?.includes('text/html'))throw Error('Unavailable')
+  return {response,name}
+}
+
+export async function sendLotFile(order,index,file,res){
+  const {response,name}=await downloadLotFile(order,index,file)
   const stream=response.body[Symbol.asyncIterator]()
   let prefix=Buffer.alloc(0)
   while(prefix.length<5){
