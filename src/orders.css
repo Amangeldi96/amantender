@@ -281,3 +281,10 @@
 .field .copyNum:hover,.field .copyNum:focus-visible{color:var(--acid,#d4ff3a);border-color:var(--acid,#d4ff3a);outline:none}
 .field .copyNum[aria-label=Көчүрүлдү]{color:var(--acid,#d4ff3a);border-color:var(--acid,#d4ff3a)}
 [data-theme=day] .field .copyNum[aria-label=Көчүрүлдү],[data-theme=day] .field .copyNum:hover{color:var(--ink,#111);border-color:var(--ink,#111)}
+
+.orderRow .rowLink{color:inherit;text-decoration:none}
+.orderRow .rowLink::after{content:"";position:absolute;inset:0;z-index:1}
+.orderRow .main small .rowNumber{display:inline-flex;gap:5px;align-items:center;font-weight:700;white-space:nowrap}
+.orders .rowNumber .copyNum{position:relative;z-index:2;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:8px;color:var(--acid);background:color-mix(in srgb,var(--acid) 9%,var(--card))}
+.orders .rowNumber .copyNum:is(:hover,:focus-visible,[aria-label=Көчүрүлдү]){color:var(--card);background:var(--acid)}
+@media(pointer:coarse){.orders .rowNumber .copyNum{width:36px;height:36px}}

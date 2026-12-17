@@ -193,10 +193,10 @@ export default function Orders(){
       <div className="list">
       {rows.slice(0,limit).map((i,n)=>{
         const l=left(i.deadline)
-        return <a className={'orderRow '+l.level+(fresh[i.url]?' fresh':'')} style={{'--n':Math.min(n,12)}} onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();select(i)}}} key={i.url} href={i.url} target="_blank" rel="noopener noreferrer">
+        return <article className={'orderRow '+l.level+(fresh[i.url]?' fresh':'')} style={{'--n':Math.min(n,12)}} key={i.url}>
           <div className="main">
-            <small>{fresh[i.url]&&<em className="newTag">ЖАҢЫ</em>}<b>{i.host.replace('zakupki.','')}</b>№ {i.number}<span>· {i.published}</span></small>
-            <h2>{i.title}</h2><p>{i.buyer}</p>
+            <small>{fresh[i.url]&&<em className="newTag">ЖАҢЫ</em>}<b>{i.host.replace('zakupki.','')}</b><span className="rowNumber">№ {i.number}<CopyNumber number={i.number}/></span><span>· {i.published}</span></small>
+            <h2><a className="rowLink" onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();select(i)}}} href={i.url} target="_blank" rel="noopener noreferrer">{i.title}</a></h2><p>{i.buyer}</p>
           </div>
           <div className="side">
             <strong>{i.amount}<em>сом</em></strong>
@@ -204,7 +204,7 @@ export default function Orders(){
             <small>до {i.deadline}</small>
             <span className="go"><ArrowUpRight size={22}/></span>
           </div>
-        </a>})}
+        </article>})}
       </div>
       {rows.length>limit&&<button className="more" onClick={()=>setLimit(limit+40)}>Дагы көрсөтүү · {rows.length-limit}</button>}
     </div>
